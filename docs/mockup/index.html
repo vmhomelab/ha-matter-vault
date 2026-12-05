@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matter Code Vault – Mockup</title>
+<style>
+  :root{
+    --primary:#03a9f4; --primary-dark:#0288d1; --bg:#f2f4f7; --card:#fff; --text:#212121;
+    --muted:#727272; --border:#e0e0e0; --sidebar:#fff; --ok:#43a047; --warn:#ffa000; --err:#db4437;
+    --matter:#5b3df5;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Roboto,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh;font-size:14px}
+  /* Sidebar */
+  .sidebar{width:232px;background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+  .sb-head{height:56px;display:flex;align-items:center;padding:0 16px;font-size:20px;font-weight:400;border-bottom:1px solid var(--border)}
+  .sb-item{display:flex;align-items:center;gap:20px;padding:0 16px;height:40px;margin:2px 4px;border-radius:4px;color:#44464f;cursor:default}
+  .sb-item .ic{width:24px;text-align:center;font-size:18px;opacity:.75}
+  .sb-item.active{background:rgba(3,169,244,.12);color:var(--primary-dark);font-weight:500}
+  .sb-sep{border-top:1px solid var(--border);margin:8px 0}
+  /* Main */
+  main{flex:1;display:flex;flex-direction:column;min-width:0}
+  .topbar{height:56px;background:var(--primary);color:#fff;display:flex;align-items:center;padding:0 16px;gap:16px}
+  .topbar h1{font-size:20px;font-weight:400;margin:0;flex:1}
+  .topbar .tb-btn{background:none;border:none;color:#fff;font-size:20px;cursor:pointer}
+  .tabs{background:var(--primary);display:flex;padding:0 8px}
+  .tab{color:rgba(255,255,255,.75);padding:12px 18px;cursor:pointer;border-bottom:2px solid transparent;font-weight:500;letter-spacing:.3px;text-transform:uppercase;font-size:13px}
+  .tab.active{color:#fff;border-color:#fff}
+  .content{padding:24px;max-width:1280px;width:100%;margin:0 auto}
+  .view{display:none}.view.active{display:block}
+  /* Toolbar */
+  .toolbar{display:flex;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+  .search{flex:1;min-width:240px;display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--border);border-radius:24px;padding:8px 16px}
+  .search input{border:none;outline:none;flex:1;font-size:14px;background:none}
+  .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:16px;background:#fff;border:1px solid var(--border);font-size:13px;cursor:pointer}
+  .chip.on{background:rgba(3,169,244,.12);border-color:var(--primary);color:var(--primary-dark)}
+  .btn{display:inline-flex;align-items:center;gap:8px;border:none;border-radius:4px;padding:9px 16px;font-weight:500;font-size:13px;letter-spacing:.4px;text-transform:uppercase;cursor:pointer;background:var(--primary);color:#fff}
+  .btn.flat{background:none;color:var(--primary-dark)}
+  .btn.outline{background:#fff;color:var(--primary-dark);border:1px solid var(--primary)}
+  .btn.small{padding:6px 10px;font-size:12px}
+  /* Stats */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+  .stat{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  .stat .n{font-size:28px;font-weight:500}.stat .l{color:var(--muted);font-size:13px;margin-top:2px}
+  /* Cards */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+  .card{background:var(--card);border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.12);overflow:hidden;display:flex;flex-direction:column}
+  .card-h{display:flex;align-items:center;gap:12px;padding:14px 16px 6px}
+  .dev-ic{width:40px;height:40px;border-radius:50%;background:rgba(91,61,245,.1);display:flex;align-items:center;justify-content:center;font-size:20px}
+  .card-h .t{font-weight:500;font-size:15px}.card-h .s{color:var(--muted);font-size:12px}
+  .card-b{display:flex;gap:14px;padding:10px 16px;align-items:center}
+  .qr{width:112px;height:112px;border-radius:8px;border:1px solid var(--border);background:#fff;cursor:zoom-in;image-rendering:pixelated}
+  .codebox .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .code{font-family:"Roboto Mono",ui-monospace,monospace;font-size:19px;letter-spacing:1px;margin:2px 0 8px}
+  .code.masked{color:#9e9e9e}
+  .badges{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 10px}
+  .badge{font-size:11px;padding:3px 8px;border-radius:10px;background:#eceff1;color:#455a64}
+  .badge.ok{background:#e8f5e9;color:#2e7d32}.badge.warn{background:#fff8e1;color:#b26a00}.badge.mt{background:rgba(91,61,245,.1);color:var(--matter)}
+  .card-a{border-top:1px solid var(--border);display:flex;justify-content:flex-end;padding:4px 8px;margin-top:auto}
+  .icon-btn{background:none;border:none;cursor:pointer;font-size:17px;padding:8px;border-radius:50%;color:#5f6368}
+  .icon-btn:hover{background:#f1f3f4}
+  /* Dialog */
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:10}
+  .scrim.open{display:flex}
+  .dialog{background:#fff;border-radius:24px;width:560px;max-width:94vw;max-height:92vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+  .dlg-h{padding:22px 24px 6px;font-size:22px;display:flex;align-items:center;gap:12px}
+  .dlg-h .x{margin-left:auto}
+  .dlg-b{padding:8px 24px 16px}
+  .dlg-a{padding:8px 16px 16px;display:flex;justify-content:flex-end;gap:8px}
+  .field{margin:12px 0}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+  .field input,.field select,.field textarea{width:100%;padding:11px 12px;border:1px solid #bdbdbd;border-radius:4px;font-size:14px;font-family:inherit;background:#fafafa}
+  .field input:focus{outline:2px solid var(--primary);border-color:transparent}
+  .row{display:flex;gap:12px}.row>*{flex:1}
+  .method{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 14px}
+  .m-opt{border:1px solid var(--border);border-radius:12px;padding:14px 8px;text-align:center;cursor:pointer;font-size:13px}
+  .m-opt .e{font-size:26px;display:block;margin-bottom:6px}
+  .m-opt.sel{border-color:var(--primary);background:rgba(3,169,244,.07);color:var(--primary-dark);font-weight:500}
+  .camera{height:190px;border-radius:12px;background:#263238 linear-gradient(135deg,#37474f,#263238);position:relative;display:flex;align-items:center;justify-content:center;color:#cfd8dc;font-size:13px}
+  .camera .frame{position:absolute;width:130px;height:130px;border:3px solid #4fc3f7;border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.25)}
+  .alert{padding:10px 14px;border-radius:8px;font-size:13px;margin:10px 0;display:flex;gap:10px}
+  .alert.ok{background:#e8f5e9;color:#1b5e20}.alert.info{background:#e3f2fd;color:#0d47a1}.alert.warn{background:#fff8e1;color:#7a4f01}
+  .kv{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;font-size:13px;margin:10px 0}
+  .kv .k{color:var(--muted)}
+  .big-qr{display:block;margin:6px auto 10px;width:230px;height:230px;image-rendering:pixelated;border:1px solid var(--border);border-radius:12px}
+  .big-code{text-align:center;font-family:"Roboto Mono",monospace;font-size:30px;letter-spacing:2px;margin:0 0 6px}
+  .center{text-align:center}
+  /* Labels view */
+  .labels-wrap{display:flex;gap:24px;align-items:flex-start}
+  .labels-opts{width:300px;background:#fff;border-radius:12px;padding:16px 20px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  .sheet{flex:1;background:#fff;border-radius:4px;box-shadow:0 2px 10px rgba(0,0,0,.15);padding:28px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;aspect-ratio:210/297;max-width:620px;align-content:start}
+  .label{border:1px dashed #9e9e9e;border-radius:6px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px}
+  .label img{width:84px;height:84px;image-rendering:pixelated}
+  .label .n{font-size:10px;font-weight:600;text-align:center}
+  .label .c{font-family:monospace;font-size:12px}
+  .label .mlogo{font-size:9px;color:var(--matter);font-weight:700;letter-spacing:1px}
+  /* Settings / Lovelace */
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .panel{background:#fff;border-radius:12px;padding:18px 20px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+  .panel h3{margin:0 0 10px;font-weight:500;font-size:16px}
+  .sw-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f0f0f0}
+  .sw-row:last-child{border:none}
+  .sw-row small{display:block;color:var(--muted)}
+  .switch{width:36px;height:14px;border-radius:7px;background:#b3e5fc;position:relative;flex-shrink:0;margin-left:12px}
+  .switch::after{content:"";position:absolute;right:-2px;top:-3px;width:20px;height:20px;border-radius:50%;background:var(--primary);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+  .switch.off{background:#bdbdbd}.switch.off::after{left:-2px;right:auto;background:#f5f5f5}
+  pre{background:#263238;color:#eceff1;padding:14px;border-radius:8px;font-size:12px;overflow:auto}
+  .ll-card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.12);padding:14px 16px;max-width:380px}
+  .ll-card h4{margin:0 0 8px;font-weight:400;font-size:20px}
+  .ll-row{display:flex;align-items:center;gap:12px;padding:7px 0}
+  .ll-row img{width:44px;height:44px;image-rendering:pixelated;border:1px solid var(--border);border-radius:4px}
+  .ll-row .nm{flex:1}.ll-row .nm small{display:block;color:var(--muted)}
+  .ll-row code{font-size:13px}
+  .note{color:var(--muted);font-size:12px;margin-top:20px;border-top:1px dashed #ccc;padding-top:10px}
+  @media(max-width:900px){.sidebar{display:none}.stats{grid-template-columns:1fr 1fr}.two,.labels-wrap{display:block}.labels-opts{width:auto;margin-bottom:16px}}
+</style>
+</head>
+<body>
+<nav class="sidebar">
+  <div class="sb-head">Home Assistant</div>
+  <div class="sb-item"><span class="ic">▦</span>Übersicht</div>
+  <div class="sb-item"><span class="ic">🗺</span>Karte</div>
+  <div class="sb-item"><span class="ic">☰</span>Logbuch</div>
+  <div class="sb-item"><span class="ic">📈</span>Verlauf</div>
+  <div class="sb-item active"><span class="ic">🔐</span>Matter Vault</div>
+  <div class="sb-item"><span class="ic">🎬</span>Medien</div>
+  <div class="sb-sep"></div>
+  <div class="sb-item"><span class="ic">🛠</span>Entwicklerwerkzeuge</div>
+  <div class="sb-item"><span class="ic">⚙</span>Einstellungen</div>
+</nav>
+
+<main>
+  <div class="topbar">
+    <h1>🔐 Matter Vault</h1>
+    <button class="tb-btn" title="Suchen">⌕</button>
+    <button class="tb-btn" title="Mehr">⋮</button>
+  </div>
+  <div class="tabs">
+    <div class="tab active" data-v="devices">Geräte</div>
+    <div class="tab" data-v="labels">Etiketten drucken</div>
+    <div class="tab" data-v="card">Dashboard-Karte</div>
+    <div class="tab" data-v="settings">Backup &amp; Einstellungen</div>
+  </div>
+
+  <div class="content">
+    <!-- ================= DEVICES ================= -->
+    <section class="view active" id="v-devices">
+      <div class="stats">
+        <div class="stat"><div class="n">12</div><div class="l">Gespeicherte Codes</div></div>
+        <div class="stat"><div class="n" style="color:var(--ok)">10</div><div class="l">Mit HA-Gerät verknüpft</div></div>
+        <div class="stat"><div class="n" style="color:var(--warn)">2</div><div class="l">Noch nicht eingebunden</div></div>
+        <div class="stat"><div class="n">3</div><div class="l">Gedruckte Etiketten fehlen</div></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search">⌕ <input placeholder="Suche nach Name, Hersteller, Raum oder Code …"></div>
+        <span class="chip on">Alle</span>
+        <span class="chip">Verknüpft</span>
+        <span class="chip">Nicht eingebunden</span>
+        <span class="chip">Raum ▾</span>
+        <button class="btn" onclick="openDlg('dlg-add')">＋ Code hinzufügen</button>
+      </div>
+
+      <div class="grid">
+        <!-- Card 1 -->
+        <div class="card">
+          <div class="card-h"><div class="dev-ic">🔌</div><div><div class="t">Steckdose Waschmaschine</div><div class="s">Eve · Energy (Matter) · Hauswirtschaftsraum</div></div></div>
+          <div class="card-b">
+            <img class="qr" src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27116%27%20height%3D%27116%27%20class%3D%27segno%27%3E%3Cpath%20transform%3D%27scale%284%29%27%20class%3D%27qrline%27%20stroke%3D%27%23000%27%20d%3D%27M2%202.5h7m3%200h1m1%200h4m2%200h7m-25%201h1m5%200h1m1%200h8m2%200h1m5%200h1m-25%201h1m1%200h3m1%200h1m2%200h2m1%200h3m3%200h1m1%200h3m1%200h1m-25%201h1m1%200h3m1%200h1m1%200h1m5%200h3m1%200h1m1%200h3m1%200h1m-25%201h1m1%200h3m1%200h1m1%200h1m3%200h2m1%200h1m2%200h1m1%200h3m1%200h1m-25%201h1m5%200h1m3%200h5m1%200h1m1%200h1m5%200h1m-25%201h7m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h7m-17%201h1m1%200h2m2%200h1m-14%201h1m1%200h4m1%200h2m3%200h6m1%200h2m1%200h1m-24%201h1m1%200h1m2%200h1m2%200h2m1%200h1m2%200h1m2%200h2m1%200h1m3%200h1m-24%201h2m1%200h1m1%200h1m2%200h4m1%200h3m1%200h5m-23%201h1m2%200h3m3%200h1m2%200h1m1%200h4m3%200h2m-23%201h1m1%200h2m2%200h2m1%200h2m1%200h3m1%200h4m-20%201h1m1%200h1m1%200h1m3%200h2m1%200h1m5%200h2m2%200h1m1%200h1m-24%201h2m3%200h2m1%200h1m1%200h1m3%200h3m1%200h4m-22%201h1m2%200h3m2%200h2m5%200h1m6%200h2m-24%201h1m1%200h1m1%200h1m1%200h1m2%200h1m1%200h2m3%200h6m-14%201h3m1%200h2m1%200h2m3%200h1m1%200h1m-23%201h7m3%200h1m2%200h2m1%200h1m1%200h1m1%200h1m1%200h3m-25%201h1m5%200h1m1%200h2m1%200h2m1%200h3m3%200h1m1%200h2m-24%201h1m1%200h3m1%200h1m1%200h1m2%200h12m-23%201h1m1%200h3m1%200h1m1%200h2m1%200h1m2%200h4m6%200h1m-25%201h1m1%200h3m1%200h1m3%200h7m1%200h7m-25%201h1m5%200h1m1%200h2m1%200h2m4%200h1m1%200h1m1%200h1m1%200h1m-24%201h7m2%200h1m2%200h6m1%200h1m1%200h1m1%200h2%27%2F%3E%3C%2Fsvg%3E" alt="QR" onclick="openDlg('dlg-detail')">
+            <div class="codebox">
+              <div class="lbl">Kopplungscode</div>
+              <div class="code masked" data-code="2444-172-9427">••••-•••-••••</div>
+              <button class="btn small outline" onclick="reveal(this)">👁 Anzeigen</button>
+            </div>
+          </div>
+          <div class="badges"><span class="badge ok">✓ Verknüpft mit HA-Gerät</span><span class="badge mt">Matter 1.3</span><span class="badge">Thread</span></div>
+          <div class="card-a"><button class="icon-btn" title="Kopieren">⧉</button><button class="icon-btn" title="Etikett drucken">🖨</button><button class="icon-btn" title="Details" onclick="openDlg('dlg-detail')">ⓘ</button><button class="icon-btn" title="Bearbeiten">✎</button></div>
+        </div>
+        <!-- Card 2 -->
+        <div class="card">
+          <div class="card-h"><div class="dev-ic">💡</div><div><div class="t">Deckenlicht Wohnzimmer</div><div class="s">Nanoleaf · Essentials A19 · Wohnzimmer</div></div></div>
+          <div class="card-b">
+            <img class="qr" src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27116%27%20height%3D%27116%27%20class%3D%27segno%27%3E%3Cpath%20transform%3D%27scale%284%29%27%20class%3D%27qrline%27%20stroke%3D%27%23000%27%20d%3D%27M2%202.5h7m1%200h1m1%200h1m2%200h3m2%200h7m-25%201h1m5%200h1m1%200h1m1%200h3m2%200h1m2%200h1m5%200h1m-25%201h1m1%200h3m1%200h1m3%200h1m3%200h1m1%200h1m1%200h1m1%200h3m1%200h1m-25%201h1m1%200h3m1%200h1m2%200h2m1%200h1m1%200h3m1%200h1m1%200h3m1%200h1m-25%201h1m1%200h3m1%200h1m3%200h1m1%200h4m2%200h1m1%200h3m1%200h1m-25%201h1m5%200h1m2%200h1m1%200h1m1%200h2m3%200h1m5%200h1m-25%201h7m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h7m-16%201h1m3%200h1m-13%201h1m4%200h3m1%200h3m1%200h2m1%200h1m5%200h2m-25%201h1m3%200h2m2%200h2m2%200h1m1%200h1m1%200h3m1%200h2m2%200h1m-25%201h1m1%200h6m1%200h2m1%200h1m2%200h1m1%200h1m1%200h1m-19%201h1m1%200h1m1%200h1m1%200h1m6%200h1m4%200h1m1%200h1m1%200h1m-21%201h1m1%200h2m2%200h3m1%200h4m1%200h5m-23%201h1m3%200h2m1%200h4m3%200h1m3%200h1m1%200h4m-24%201h1m2%200h1m2%200h1m1%200h2m2%200h1m1%200h2m1%200h1m2%200h1m-21%201h1m2%200h3m1%200h1m2%200h1m2%200h2m2%200h3m1%200h3m-24%201h1m1%200h1m2%200h2m2%200h1m1%200h4m1%200h5m2%200h1m-16%201h3m1%200h5m3%200h1m1%200h2m-24%201h7m1%200h1m1%200h2m1%200h1m2%200h1m1%200h1m1%200h2m1%200h2m-25%201h1m5%200h1m2%200h3m4%200h1m3%200h1m1%200h2m-24%201h1m1%200h3m1%200h1m3%200h2m2%200h1m1%200h5m1%200h1m-23%201h1m1%200h3m1%200h1m2%200h1m1%200h1m1%200h2m2%200h2m2%200h1m2%200h1m-25%201h1m1%200h3m1%200h1m2%200h1m1%200h1m2%200h4m2%200h2m2%200h1m-25%201h1m5%200h1m1%200h1m3%200h3m1%200h1m1%200h1m3%200h1m-23%201h7m2%200h3m1%200h1m2%200h1m2%200h1m1%200h1m1%200h2%27%2F%3E%3C%2Fsvg%3E" alt="QR">
+            <div class="codebox">
+              <div class="lbl">Kopplungscode</div>
+              <div class="code masked" data-code="0571-071-8840">••••-•••-••••</div>
+              <button class="btn small outline" onclick="reveal(this)">👁 Anzeigen</button>
+            </div>
+          </div>
+          <div class="badges"><span class="badge ok">✓ Verknüpft mit HA-Gerät</span><span class="badge mt">Matter 1.2</span><span class="badge">Thread</span></div>
+          <div class="card-a"><button class="icon-btn">⧉</button><button class="icon-btn">🖨</button><button class="icon-btn">ⓘ</button><button class="icon-btn">✎</button></div>
+        </div>
+        <!-- Card 3 -->
+        <div class="card">
+          <div class="card-h"><div class="dev-ic">🚪</div><div><div class="t">Tür-/Fenstersensor Büro</div><div class="s">Aqara · Door &amp; Window Sensor P2 · Büro</div></div></div>
+          <div class="card-b">
+            <img class="qr" src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27116%27%20height%3D%27116%27%20class%3D%27segno%27%3E%3Cpath%20transform%3D%27scale%284%29%27%20class%3D%27qrline%27%20stroke%3D%27%23000%27%20d%3D%27M2%202.5h7m5%200h4m2%200h7m-25%201h1m5%200h1m2%200h1m2%200h1m2%200h1m2%200h1m5%200h1m-25%201h1m1%200h3m1%200h1m2%200h1m1%200h3m4%200h1m1%200h3m1%200h1m-25%201h1m1%200h3m1%200h1m1%200h5m2%200h1m2%200h1m1%200h3m1%200h1m-25%201h1m1%200h3m1%200h1m2%200h1m1%200h1m3%200h2m1%200h1m1%200h3m1%200h1m-25%201h1m5%200h1m1%200h1m3%200h3m3%200h1m5%200h1m-25%201h7m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h7m-17%201h3m1%200h2m-13%201h2m3%200h1m2%200h1m1%200h1m1%200h1m1%200h2m1%200h2m1%200h1m-21%201h1m1%200h2m7%200h1m3%200h1m1%200h1m1%200h2m1%200h1m-22%201h1m1%200h1m1%200h1m1%200h4m1%200h3m1%200h2m1%200h1m1%200h2m-21%201h1m3%200h3m4%200h2m1%200h1m3%200h1m1%200h2m-24%201h1m1%200h2m1%200h1m1%200h2m1%200h4m1%200h1m2%200h2m-20%201h1m3%200h1m5%200h1m1%200h2m2%200h1m2%200h2m1%200h2m-25%201h3m3%200h1m2%200h1m5%200h2m3%200h2m1%200h1m-22%201h3m2%200h1m2%200h2m2%200h1m4%200h2m2%200h2m-25%201h3m2%200h5m5%200h7m-14%201h1m1%200h1m2%200h2m1%200h1m3%200h1m1%200h3m-25%201h7m2%200h5m2%200h1m1%200h1m1%200h5m-25%201h1m5%200h1m2%200h1m2%200h5m3%200h5m-25%201h1m1%200h3m1%200h1m2%200h4m1%200h1m1%200h8m-24%201h1m1%200h3m1%200h1m3%200h1m1%200h1m5%200h2m2%200h1m-23%201h1m1%200h3m1%200h1m1%200h1m2%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h2m-25%201h1m5%200h1m1%200h1m2%200h1m1%200h1m1%200h1m1%200h2m1%200h1m3%200h1m-25%201h7m2%200h1m1%200h1m2%200h3m1%200h4m1%200h2%27%2F%3E%3C%2Fsvg%3E" alt="QR">
+            <div class="codebox">
+              <div class="lbl">Kopplungscode</div>
+              <div class="code masked" data-code="1385-793-7746">••••-•••-••••</div>
+              <button class="btn small outline" onclick="reveal(this)">👁 Anzeigen</button>
+            </div>
+          </div>
+          <div class="badges"><span class="badge warn">⚠ Noch nicht in HA eingebunden</span><span class="badge mt">Matter 1.1</span><span class="badge">Thread</span></div>
+          <div class="card-a"><button class="icon-btn" title="Jetzt in HA einbinden">➜</button><button class="icon-btn">⧉</button><button class="icon-btn">🖨</button><button class="icon-btn">ⓘ</button><button class="icon-btn">✎</button></div>
+        </div>
+        <!-- Card 4 -->
+        <div class="card">
+          <div class="card-h"><div class="dev-ic">🔌</div><div><div class="t">Steckdose Kaffeemaschine</div><div class="s">IKEA · TRETAKT (Matter) · Küche</div></div></div>
+          <div class="card-b">
+            <img class="qr" src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27116%27%20height%3D%27116%27%20class%3D%27segno%27%3E%3Cpath%20transform%3D%27scale%284%29%27%20class%3D%27qrline%27%20stroke%3D%27%23000%27%20d%3D%27M2%202.5h7m2%200h3m1%200h2m1%200h1m1%200h7m-25%201h1m5%200h1m2%200h1m1%200h1m1%200h3m2%200h1m5%200h1m-25%201h1m1%200h3m1%200h1m1%200h3m3%200h1m3%200h1m1%200h3m1%200h1m-25%201h1m1%200h3m1%200h1m9%200h1m1%200h1m1%200h3m1%200h1m-25%201h1m1%200h3m1%200h1m1%200h1m2%200h2m5%200h1m1%200h3m1%200h1m-25%201h1m5%200h1m1%200h2m1%200h2m5%200h1m5%200h1m-25%201h7m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h7m-16%201h5m1%200h2m-16%201h1m2%200h1m1%200h1m1%200h2m3%200h1m3%200h1m1%200h2m1%200h1m-23%201h2m1%200h1m1%200h1m2%200h1m2%200h4m2%200h1m2%200h2m1%200h2m-25%201h2m1%200h5m1%200h3m3%200h2m2%200h2m1%200h3m-25%201h6m1%200h3m1%200h2m1%200h3m5%200h1m1%200h1m-24%201h2m2%200h2m1%200h2m3%200h2m3%200h6m-24%201h2m2%200h1m3%200h2m1%200h1m1%200h1m4%200h2m1%200h1m1%200h1m-18%201h4m1%200h1m3%200h3m1%200h2m1%200h3m-23%201h2m1%200h1m4%200h2m1%200h2m2%200h1m1%200h1m1%200h2m1%200h1m-25%201h2m2%200h1m1%200h1m1%200h3m4%200h6m2%200h1m-16%201h1m2%200h4m1%200h1m3%200h4m-24%201h7m4%200h2m3%200h1m1%200h1m1%200h2m1%200h1m-24%201h1m5%200h1m4%200h1m1%200h2m1%200h1m3%200h3m1%200h1m-25%201h1m1%200h3m1%200h1m1%200h3m4%200h7m-22%201h1m1%200h3m1%200h1m3%200h2m1%200h1m2%200h2m1%200h1m1%200h1m2%200h1m-25%201h1m1%200h3m1%200h1m4%200h4m2%200h1m5%200h1m-24%201h1m5%200h1m1%200h2m2%200h2m1%200h1m1%200h3m2%200h3m-25%201h7m3%200h1m1%200h3m2%200h4m3%200h1%27%2F%3E%3C%2Fsvg%3E" alt="QR">
+            <div class="codebox">
+              <div class="lbl">Kopplungscode</div>
+              <div class="code masked" data-code="0192-221-6706">••••-•••-••••</div>
+              <button class="btn small outline" onclick="reveal(this)">👁 Anzeigen</button>
+            </div>
+          </div>
+          <div class="badges"><span class="badge ok">✓ Verknüpft mit HA-Gerät</span><span class="badge mt">Matter 1.3</span><span class="badge">Thread</span><span class="badge">📷 Foto Rückseite</span></div>
+          <div class="card-a"><button class="icon-btn">⧉</button><button class="icon-btn">🖨</button><button class="icon-btn">ⓘ</button><button class="icon-btn">✎</button></div>
+        </div>
+        <!-- Card 5 -->
+        <div class="card">
+          <div class="card-h"><div class="dev-ic">🔘</div><div><div class="t">Lichtschalter Flur</div><div class="s">Onvis · S4 Smart Switch · Flur</div></div></div>
+          <div class="card-b">
+            <img class="qr" src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27116%27%20height%3D%27116%27%20class%3D%27segno%27%3E%3Cpath%20transform%3D%27scale%284%29%27%20class%3D%27qrline%27%20stroke%3D%27%23000%27%20d%3D%27M2%202.5h7m1%200h1m2%200h1m2%200h1m3%200h7m-25%201h1m5%200h1m1%200h2m2%200h2m4%200h1m5%200h1m-25%201h1m1%200h3m1%200h1m1%200h5m2%200h1m2%200h1m1%200h3m1%200h1m-25%201h1m1%200h3m1%200h1m1%200h2m2%200h2m4%200h1m1%200h3m1%200h1m-25%201h1m1%200h3m1%200h1m1%200h2m1%200h3m2%200h1m1%200h1m1%200h3m1%200h1m-25%201h1m5%200h1m2%200h1m1%200h1m2%200h2m2%200h1m5%200h1m-25%201h7m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h7m-17%201h2m1%200h1m3%200h1m-15%201h2m1%200h1m1%200h2m3%200h2m3%200h1m1%200h1m1%200h5m-24%201h2m2%200h1m1%200h2m1%200h2m1%200h1m1%200h4m3%200h1m1%200h1m-24%201h2m1%200h6m2%200h1m1%200h1m2%200h2m1%200h1m1%200h3m-25%201h5m2%200h1m2%200h5m4%200h1m1%200h1m2%200h1m-25%201h2m1%200h1m2%200h1m1%200h3m1%200h1m1%200h5m1%200h4m-22%201h2m1%200h1m2%200h2m2%200h4m2%200h1m1%200h1m3%200h1m-25%201h1m1%200h1m2%200h3m1%200h1m6%200h1m2%200h1m1%200h2m-22%201h2m1%200h1m3%200h1m1%200h4m2%200h2m1%200h4m1%200h1m-25%201h1m2%200h2m1%200h1m2%200h5m1%200h6m1%200h2m-16%201h1m1%200h2m3%200h2m3%200h2m2%200h1m-25%201h7m1%200h3m2%200h1m2%200h1m1%200h1m1%200h1m1%200h1m1%200h1m-25%201h1m5%200h1m2%200h2m1%200h1m1%200h3m3%200h2m2%200h1m-25%201h1m1%200h3m1%200h1m1%200h3m1%200h2m1%200h6m1%200h1m-23%201h1m1%200h3m1%200h1m3%200h2m1%200h1m1%200h2m3%200h4m-24%201h1m1%200h3m1%200h1m1%200h1m1%200h4m1%200h1m1%200h5m2%200h1m-25%201h1m5%200h1m1%200h1m1%200h1m5%200h1m2%200h6m-25%201h7m2%200h3m2%200h1m1%200h2m1%200h1m1%200h2m1%200h1%27%2F%3E%3C%2Fsvg%3E" alt="QR">
+            <div class="codebox">
+              <div class="lbl">Kopplungscode</div>
+              <div class="code masked" data-code="3197-974-3283">••••-•••-••••</div>
+              <button class="btn small outline" onclick="reveal(this)">👁 Anzeigen</button>
+            </div>
+          </div>
+          <div class="badges"><span class="badge ok">✓ Verknüpft mit HA-Gerät</span><span class="badge mt">Matter 1.2</span><span class="badge">WLAN</span></div>
+          <div class="card-a"><button class="icon-btn">⧉</button><button class="icon-btn">🖨</button><button class="icon-btn">ⓘ</button><button class="icon-btn">✎</button></div>
+        </div>
+      </div>
+      <p class="note">Mockup – Codes und QR-Inhalte sind Beispieldaten. Kopplungscodes sind standardmäßig maskiert und nur für Admins sichtbar.</p>
+    </section>
+
+    <!-- ================= LABELS ================= -->
+    <section class="view" id="v-labels">
+      <div class="labels-wrap">
+        <div class="labels-opts">
+          <h3 style="margin-top:0;font-weight:500">Etiketten-Optionen</h3>
+          <div class="field"><label>Vorlage</label><select><option>A4 – 3 × 7 (63,5 × 38,1 mm)</option><option>Brother P-touch 24 mm</option><option>Dymo 25 × 54 mm</option><option>Einzelnes Etikett (PNG)</option></select></div>
+          <div class="field"><label>Geräte</label><select><option>Alle ohne gedrucktes Etikett (3)</option><option>Alle (12)</option><option>Auswahl …</option></select></div>
+          <div class="sw-row"><div>Gerätename anzeigen</div><div class="switch"></div></div>
+          <div class="sw-row"><div>Kopplungscode anzeigen</div><div class="switch"></div></div>
+          <div class="sw-row"><div>Raum anzeigen</div><div class="switch off"></div></div>
+          <div style="display:flex;gap:8px;margin-top:14px"><button class="btn">🖨 Drucken</button><button class="btn outline">PDF</button></div>
+        </div>
+        <div class="sheet">
+          <div class="label"><span class="mlogo">⬡ MATTER</span><img src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27116%27%20height%3D%27116%27%20class%3D%27segno%27%3E%3Cpath%20transform%3D%27scale%284%29%27%20class%3D%27qrline%27%20stroke%3D%27%23000%27%20d%3D%27M2%202.5h7m3%200h1m1%200h4m2%200h7m-25%201h1m5%200h1m1%200h8m2%200h1m5%200h1m-25%201h1m1%200h3m1%200h1m2%200h2m1%200h3m3%200h1m1%200h3m1%200h1m-25%201h1m1%200h3m1%200h1m1%200h1m5%200h3m1%200h1m1%200h3m1%200h1m-25%201h1m1%200h3m1%200h1m1%200h1m3%200h2m1%200h1m2%200h1m1%200h3m1%200h1m-25%201h1m5%200h1m3%200h5m1%200h1m1%200h1m5%200h1m-25%201h7m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h7m-17%201h1m1%200h2m2%200h1m-14%201h1m1%200h4m1%200h2m3%200h6m1%200h2m1%200h1m-24%201h1m1%200h1m2%200h1m2%200h2m1%200h1m2%200h1m2%200h2m1%200h1m3%200h1m-24%201h2m1%200h1m1%200h1m2%200h4m1%200h3m1%200h5m-23%201h1m2%200h3m3%200h1m2%200h1m1%200h4m3%200h2m-23%201h1m1%200h2m2%200h2m1%200h2m1%200h3m1%200h4m-20%201h1m1%200h1m1%200h1m3%200h2m1%200h1m5%200h2m2%200h1m1%200h1m-24%201h2m3%200h2m1%200h1m1%200h1m3%200h3m1%200h4m-22%201h1m2%200h3m2%200h2m5%200h1m6%200h2m-24%201h1m1%200h1m1%200h1m1%200h1m2%200h1m1%200h2m3%200h6m-14%201h3m1%200h2m1%200h2m3%200h1m1%200h1m-23%201h7m3%200h1m2%200h2m1%200h1m1%200h1m1%200h1m1%200h3m-25%201h1m5%200h1m1%200h2m1%200h2m1%200h3m3%200h1m1%200h2m-24%201h1m1%200h3m1%200h1m1%200h1m2%200h12m-23%201h1m1%200h3m1%200h1m1%200h2m1%200h1m2%200h4m6%200h1m-25%201h1m1%200h3m1%200h1m3%200h7m1%200h7m-25%201h1m5%200h1m1%200h2m1%200h2m4%200h1m1%200h1m1%200h1m1%200h1m-24%201h7m2%200h1m2%200h6m1%200h1m1%200h1m1%200h2%27%2F%3E%3C%2Fsvg%3E"><div class="n">Steckdose Waschmaschine</div><div class="c">2444-172-9427</div></div>
+          <div class="label"><span class="mlogo">⬡ MATTER</span><img src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27116%27%20height%3D%27116%27%20class%3D%27segno%27%3E%3Cpath%20transform%3D%27scale%284%29%27%20class%3D%27qrline%27%20stroke%3D%27%23000%27%20d%3D%27M2%202.5h7m5%200h4m2%200h7m-25%201h1m5%200h1m2%200h1m2%200h1m2%200h1m2%200h1m5%200h1m-25%201h1m1%200h3m1%200h1m2%200h1m1%200h3m4%200h1m1%200h3m1%200h1m-25%201h1m1%200h3m1%200h1m1%200h5m2%200h1m2%200h1m1%200h3m1%200h1m-25%201h1m1%200h3m1%200h1m2%200h1m1%200h1m3%200h2m1%200h1m1%200h3m1%200h1m-25%201h1m5%200h1m1%200h1m3%200h3m3%200h1m5%200h1m-25%201h7m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h7m-17%201h3m1%200h2m-13%201h2m3%200h1m2%200h1m1%200h1m1%200h1m1%200h2m1%200h2m1%200h1m-21%201h1m1%200h2m7%200h1m3%200h1m1%200h1m1%200h2m1%200h1m-22%201h1m1%200h1m1%200h1m1%200h4m1%200h3m1%200h2m1%200h1m1%200h2m-21%201h1m3%200h3m4%200h2m1%200h1m3%200h1m1%200h2m-24%201h1m1%200h2m1%200h1m1%200h2m1%200h4m1%200h1m2%200h2m-20%201h1m3%200h1m5%200h1m1%200h2m2%200h1m2%200h2m1%200h2m-25%201h3m3%200h1m2%200h1m5%200h2m3%200h2m1%200h1m-22%201h3m2%200h1m2%200h2m2%200h1m4%200h2m2%200h2m-25%201h3m2%200h5m5%200h7m-14%201h1m1%200h1m2%200h2m1%200h1m3%200h1m1%200h3m-25%201h7m2%200h5m2%200h1m1%200h1m1%200h5m-25%201h1m5%200h1m2%200h1m2%200h5m3%200h5m-25%201h1m1%200h3m1%200h1m2%200h4m1%200h1m1%200h8m-24%201h1m1%200h3m1%200h1m3%200h1m1%200h1m5%200h2m2%200h1m-23%201h1m1%200h3m1%200h1m1%200h1m2%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h2m-25%201h1m5%200h1m1%200h1m2%200h1m1%200h1m1%200h1m1%200h2m1%200h1m3%200h1m-25%201h7m2%200h1m1%200h1m2%200h3m1%200h4m1%200h2%27%2F%3E%3C%2Fsvg%3E"><div class="n">Tür-/Fenstersensor Büro</div><div class="c">1385-793-7746</div></div>
+          <div class="label"><span class="mlogo">⬡ MATTER</span><img src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27116%27%20height%3D%27116%27%20class%3D%27segno%27%3E%3Cpath%20transform%3D%27scale%284%29%27%20class%3D%27qrline%27%20stroke%3D%27%23000%27%20d%3D%27M2%202.5h7m2%200h3m1%200h2m1%200h1m1%200h7m-25%201h1m5%200h1m2%200h1m1%200h1m1%200h3m2%200h1m5%200h1m-25%201h1m1%200h3m1%200h1m1%200h3m3%200h1m3%200h1m1%200h3m1%200h1m-25%201h1m1%200h3m1%200h1m9%200h1m1%200h1m1%200h3m1%200h1m-25%201h1m1%200h3m1%200h1m1%200h1m2%200h2m5%200h1m1%200h3m1%200h1m-25%201h1m5%200h1m1%200h2m1%200h2m5%200h1m5%200h1m-25%201h7m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h7m-16%201h5m1%200h2m-16%201h1m2%200h1m1%200h1m1%200h2m3%200h1m3%200h1m1%200h2m1%200h1m-23%201h2m1%200h1m1%200h1m2%200h1m2%200h4m2%200h1m2%200h2m1%200h2m-25%201h2m1%200h5m1%200h3m3%200h2m2%200h2m1%200h3m-25%201h6m1%200h3m1%200h2m1%200h3m5%200h1m1%200h1m-24%201h2m2%200h2m1%200h2m3%200h2m3%200h6m-24%201h2m2%200h1m3%200h2m1%200h1m1%200h1m4%200h2m1%200h1m1%200h1m-18%201h4m1%200h1m3%200h3m1%200h2m1%200h3m-23%201h2m1%200h1m4%200h2m1%200h2m2%200h1m1%200h1m1%200h2m1%200h1m-25%201h2m2%200h1m1%200h1m1%200h3m4%200h6m2%200h1m-16%201h1m2%200h4m1%200h1m3%200h4m-24%201h7m4%200h2m3%200h1m1%200h1m1%200h2m1%200h1m-24%201h1m5%200h1m4%200h1m1%200h2m1%200h1m3%200h3m1%200h1m-25%201h1m1%200h3m1%200h1m1%200h3m4%200h7m-22%201h1m1%200h3m1%200h1m3%200h2m1%200h1m2%200h2m1%200h1m1%200h1m2%200h1m-25%201h1m1%200h3m1%200h1m4%200h4m2%200h1m5%200h1m-24%201h1m5%200h1m1%200h2m2%200h2m1%200h1m1%200h3m2%200h3m-25%201h7m3%200h1m1%200h3m2%200h4m3%200h1%27%2F%3E%3C%2Fsvg%3E"><div class="n">Steckdose Kaffeemaschine</div><div class="c">0192-221-6706</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= LOVELACE CARD ================= -->
+    <section class="view" id="v-card">
+      <div class="two">
+        <div>
+          <h3 style="font-weight:500;margin-top:0">Vorschau</h3>
+          <div class="ll-card">
+            <h4>Matter-Codes Küche</h4>
+            <div class="ll-row"><img src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27116%27%20height%3D%27116%27%20class%3D%27segno%27%3E%3Cpath%20transform%3D%27scale%284%29%27%20class%3D%27qrline%27%20stroke%3D%27%23000%27%20d%3D%27M2%202.5h7m2%200h3m1%200h2m1%200h1m1%200h7m-25%201h1m5%200h1m2%200h1m1%200h1m1%200h3m2%200h1m5%200h1m-25%201h1m1%200h3m1%200h1m1%200h3m3%200h1m3%200h1m1%200h3m1%200h1m-25%201h1m1%200h3m1%200h1m9%200h1m1%200h1m1%200h3m1%200h1m-25%201h1m1%200h3m1%200h1m1%200h1m2%200h2m5%200h1m1%200h3m1%200h1m-25%201h1m5%200h1m1%200h2m1%200h2m5%200h1m5%200h1m-25%201h7m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h7m-16%201h5m1%200h2m-16%201h1m2%200h1m1%200h1m1%200h2m3%200h1m3%200h1m1%200h2m1%200h1m-23%201h2m1%200h1m1%200h1m2%200h1m2%200h4m2%200h1m2%200h2m1%200h2m-25%201h2m1%200h5m1%200h3m3%200h2m2%200h2m1%200h3m-25%201h6m1%200h3m1%200h2m1%200h3m5%200h1m1%200h1m-24%201h2m2%200h2m1%200h2m3%200h2m3%200h6m-24%201h2m2%200h1m3%200h2m1%200h1m1%200h1m4%200h2m1%200h1m1%200h1m-18%201h4m1%200h1m3%200h3m1%200h2m1%200h3m-23%201h2m1%200h1m4%200h2m1%200h2m2%200h1m1%200h1m1%200h2m1%200h1m-25%201h2m2%200h1m1%200h1m1%200h3m4%200h6m2%200h1m-16%201h1m2%200h4m1%200h1m3%200h4m-24%201h7m4%200h2m3%200h1m1%200h1m1%200h2m1%200h1m-24%201h1m5%200h1m4%200h1m1%200h2m1%200h1m3%200h3m1%200h1m-25%201h1m1%200h3m1%200h1m1%200h3m4%200h7m-22%201h1m1%200h3m1%200h1m3%200h2m1%200h1m2%200h2m1%200h1m1%200h1m2%200h1m-25%201h1m1%200h3m1%200h1m4%200h4m2%200h1m5%200h1m-24%201h1m5%200h1m1%200h2m2%200h2m1%200h1m1%200h3m2%200h3m-25%201h7m3%200h1m1%200h3m2%200h4m3%200h1%27%2F%3E%3C%2Fsvg%3E"><div class="nm">Steckdose Kaffeemaschine<small>IKEA TRETAKT</small></div><code>••••-•••-••••</code></div>
+            <div class="ll-row"><img src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27116%27%20height%3D%27116%27%20class%3D%27segno%27%3E%3Cpath%20transform%3D%27scale%284%29%27%20class%3D%27qrline%27%20stroke%3D%27%23000%27%20d%3D%27M2%202.5h7m1%200h1m1%200h1m2%200h3m2%200h7m-25%201h1m5%200h1m1%200h1m1%200h3m2%200h1m2%200h1m5%200h1m-25%201h1m1%200h3m1%200h1m3%200h1m3%200h1m1%200h1m1%200h1m1%200h3m1%200h1m-25%201h1m1%200h3m1%200h1m2%200h2m1%200h1m1%200h3m1%200h1m1%200h3m1%200h1m-25%201h1m1%200h3m1%200h1m3%200h1m1%200h4m2%200h1m1%200h3m1%200h1m-25%201h1m5%200h1m2%200h1m1%200h1m1%200h2m3%200h1m5%200h1m-25%201h7m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h7m-16%201h1m3%200h1m-13%201h1m4%200h3m1%200h3m1%200h2m1%200h1m5%200h2m-25%201h1m3%200h2m2%200h2m2%200h1m1%200h1m1%200h3m1%200h2m2%200h1m-25%201h1m1%200h6m1%200h2m1%200h1m2%200h1m1%200h1m1%200h1m-19%201h1m1%200h1m1%200h1m1%200h1m6%200h1m4%200h1m1%200h1m1%200h1m-21%201h1m1%200h2m2%200h3m1%200h4m1%200h5m-23%201h1m3%200h2m1%200h4m3%200h1m3%200h1m1%200h4m-24%201h1m2%200h1m2%200h1m1%200h2m2%200h1m1%200h2m1%200h1m2%200h1m-21%201h1m2%200h3m1%200h1m2%200h1m2%200h2m2%200h3m1%200h3m-24%201h1m1%200h1m2%200h2m2%200h1m1%200h4m1%200h5m2%200h1m-16%201h3m1%200h5m3%200h1m1%200h2m-24%201h7m1%200h1m1%200h2m1%200h1m2%200h1m1%200h1m1%200h2m1%200h2m-25%201h1m5%200h1m2%200h3m4%200h1m3%200h1m1%200h2m-24%201h1m1%200h3m1%200h1m3%200h2m2%200h1m1%200h5m1%200h1m-23%201h1m1%200h3m1%200h1m2%200h1m1%200h1m1%200h2m2%200h2m2%200h1m2%200h1m-25%201h1m1%200h3m1%200h1m2%200h1m1%200h1m2%200h4m2%200h2m2%200h1m-25%201h1m5%200h1m1%200h1m3%200h3m1%200h1m1%200h1m3%200h1m-23%201h7m2%200h3m1%200h1m2%200h1m2%200h1m1%200h1m1%200h2%27%2F%3E%3C%2Fsvg%3E"><div class="nm">Unterbauleuchte<small>Nanoleaf Essentials</small></div><code>••••-•••-••••</code></div>
+            <div style="text-align:right"><button class="btn flat small">Alle anzeigen</button></div>
+          </div>
+        </div>
+        <div>
+          <h3 style="font-weight:500;margin-top:0">YAML</h3>
+<pre>type: custom:matter-vault-card
+title: Matter-Codes Küche
+filter:
+  area: kueche
+show_code: masked      # masked | visible | hidden
+show_qr: true
+tap_action: open_detail</pre>
+          <div class="alert info">ℹ Die Karte zeigt Codes nur für Admin-Benutzer im Klartext – alle anderen sehen maskierte Werte.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SETTINGS ================= -->
+    <section class="view" id="v-settings">
+      <div class="two">
+        <div class="panel">
+          <h3>Sicherheit</h3>
+          <div class="sw-row"><div>Codes standardmäßig maskieren<small>Klartext nur nach Klick auf „Anzeigen“</small></div><div class="switch"></div></div>
+          <div class="sw-row"><div>Nur Administratoren<small>Panel &amp; Service-Aufrufe auf Admins beschränken</small></div><div class="switch"></div></div>
+          <div class="sw-row"><div>Zugriffe protokollieren<small>Logbuch-Eintrag bei jedem Aufdecken eines Codes</small></div><div class="switch off"></div></div>
+          <div class="sw-row"><div>Automatisch mit Matter-Server abgleichen<small>Vendor-/Product-ID mit eingebundenen Geräten matchen</small></div><div class="switch"></div></div>
+        </div>
+        <div class="panel">
+          <h3>Backup &amp; Export</h3>
+          <p style="color:var(--muted);margin-top:0">Codes liegen in <code>.storage/matter_vault</code> und sind damit Teil jedes Home-Assistant-Backups.</p>
+          <div class="sw-row"><div>Im HA-Backup einschließen</div><div class="switch"></div></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+            <button class="btn outline">⤓ Export JSON</button>
+            <button class="btn outline">⤓ Export CSV</button>
+            <button class="btn outline">⤓ PDF-Übersicht</button>
+            <button class="btn outline">⤒ Import</button>
+          </div>
+          <div class="alert warn">⚠ Exporte enthalten Kopplungscodes im Klartext. Sicher aufbewahren (z. B. Passwortmanager).</div>
+          <h3 style="margin-top:18px">Services</h3>
+<pre>matter_vault.add_code
+matter_vault.decode_payload
+matter_vault.export
+matter_vault.link_device</pre>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ================= ADD DIALOG ================= -->
+<div class="scrim" id="dlg-add">
+  <div class="dialog">
+    <div class="dlg-h">Matter-Code hinzufügen <button class="icon-btn x" onclick="closeDlg('dlg-add')">✕</button></div>
+    <div class="dlg-b">
+      <div class="method">
+        <div class="m-opt sel"><span class="e">📷</span>QR-Code scannen</div>
+        <div class="m-opt"><span class="e">🖼</span>Foto hochladen</div>
+        <div class="m-opt"><span class="e">⌨</span>Code eintippen</div>
+      </div>
+      <div class="camera"><div class="frame"></div><span style="position:absolute;bottom:10px">QR-Code in den Rahmen halten …</span></div>
+      <div class="alert ok">✓ Erkannt: <b>MT:-AM14GPJ01ONQW2R010</b> – gültiger Matter-Payload</div>
+      <div class="kv">
+        <div class="k">Vendor-ID</div><div>0x130A (Eve Systems)</div>
+        <div class="k">Product-ID</div><div>0x0050</div>
+        <div class="k">Discriminator</div><div>2641</div>
+        <div class="k">Kopplungscode</div><div><code>2444-172-9427</code> (automatisch abgeleitet)</div>
+        <div class="k">Kommissionierung</div><div>BLE · Thread</div>
+      </div>
+      <div class="field"><label>Name *</label><input value="Steckdose Waschmaschine"></div>
+      <div class="row">
+        <div class="field"><label>Bereich</label><select><option>Hauswirtschaftsraum</option><option>Küche</option><option>Wohnzimmer</option></select></div>
+        <div class="field"><label>Mit HA-Gerät verknüpfen</label><select><option>Eve Energy (Matter) – vorgeschlagen</option><option>– keins –</option></select></div>
+      </div>
+      <div class="field"><label>Notiz</label><textarea rows="2" placeholder="z. B. Aufkleber auf der Rückseite, Kaufdatum, Ort der Verpackung …"></textarea></div>
+      <div class="field"><label>Foto vom Original-Aufkleber (optional)</label><input type="file"></div>
+    </div>
+    <div class="dlg-a"><button class="btn flat" onclick="closeDlg('dlg-add')">Abbrechen</button><button class="btn" onclick="closeDlg('dlg-add')">Speichern</button></div>
+  </div>
+</div>
+
+<!-- ================= DETAIL DIALOG ================= -->
+<div class="scrim" id="dlg-detail">
+  <div class="dialog">
+    <div class="dlg-h">🔌 Steckdose Waschmaschine <button class="icon-btn x" onclick="closeDlg('dlg-detail')">✕</button></div>
+    <div class="dlg-b">
+      <img class="big-qr" src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27116%27%20height%3D%27116%27%20class%3D%27segno%27%3E%3Cpath%20transform%3D%27scale%284%29%27%20class%3D%27qrline%27%20stroke%3D%27%23000%27%20d%3D%27M2%202.5h7m3%200h1m1%200h4m2%200h7m-25%201h1m5%200h1m1%200h8m2%200h1m5%200h1m-25%201h1m1%200h3m1%200h1m2%200h2m1%200h3m3%200h1m1%200h3m1%200h1m-25%201h1m1%200h3m1%200h1m1%200h1m5%200h3m1%200h1m1%200h3m1%200h1m-25%201h1m1%200h3m1%200h1m1%200h1m3%200h2m1%200h1m2%200h1m1%200h3m1%200h1m-25%201h1m5%200h1m3%200h5m1%200h1m1%200h1m5%200h1m-25%201h7m1%200h1m1%200h1m1%200h1m1%200h1m1%200h1m1%200h7m-17%201h1m1%200h2m2%200h1m-14%201h1m1%200h4m1%200h2m3%200h6m1%200h2m1%200h1m-24%201h1m1%200h1m2%200h1m2%200h2m1%200h1m2%200h1m2%200h2m1%200h1m3%200h1m-24%201h2m1%200h1m1%200h1m2%200h4m1%200h3m1%200h5m-23%201h1m2%200h3m3%200h1m2%200h1m1%200h4m3%200h2m-23%201h1m1%200h2m2%200h2m1%200h2m1%200h3m1%200h4m-20%201h1m1%200h1m1%200h1m3%200h2m1%200h1m5%200h2m2%200h1m1%200h1m-24%201h2m3%200h2m1%200h1m1%200h1m3%200h3m1%200h4m-22%201h1m2%200h3m2%200h2m5%200h1m6%200h2m-24%201h1m1%200h1m1%200h1m1%200h1m2%200h1m1%200h2m3%200h6m-14%201h3m1%200h2m1%200h2m3%200h1m1%200h1m-23%201h7m3%200h1m2%200h2m1%200h1m1%200h1m1%200h1m1%200h3m-25%201h1m5%200h1m1%200h2m1%200h2m1%200h3m3%200h1m1%200h2m-24%201h1m1%200h3m1%200h1m1%200h1m2%200h12m-23%201h1m1%200h3m1%200h1m1%200h2m1%200h1m2%200h4m6%200h1m-25%201h1m1%200h3m1%200h1m3%200h7m1%200h7m-25%201h1m5%200h1m1%200h2m1%200h2m4%200h1m1%200h1m1%200h1m1%200h1m-24%201h7m2%200h1m2%200h6m1%200h1m1%200h1m1%200h2%27%2F%3E%3C%2Fsvg%3E" alt="QR">
+      <p class="big-code">2444-172-9427</p>
+      <p class="center" style="color:var(--muted);margin-top:0">Mit der Kamera scannen oder Code manuell eingeben</p>
+      <div class="kv">
+        <div class="k">QR-Payload</div><div><code>MT:-AM14GPJ01ONQW2R010</code></div>
+        <div class="k">Hersteller / Modell</div><div>Eve Systems · Eve Energy</div>
+        <div class="k">Vendor / Product</div><div>0x130A / 0x0050</div>
+        <div class="k">Bereich</div><div>Hauswirtschaftsraum</div>
+        <div class="k">HA-Gerät</div><div><a href="#">Eve Energy (Matter) ↗</a></div>
+        <div class="k">Gespeichert am</div><div>14.11.2026, 19:42</div>
+        <div class="k">Etikett gedruckt</div><div>✓ 15.11.2026</div>
+      </div>
+      <div class="alert info">ℹ Gerät soll an weiteres Ökosystem (Apple Home, Google Home)? Ein Multi-Admin-Code muss über das bereits gekoppelte HA-Gerät erzeugt werden – der Original-Code gilt nur nach einem Werksreset.</div>
+    </div>
+    <div class="dlg-a"><button class="btn flat">🗑 Löschen</button><button class="btn outline">🖨 Etikett</button><button class="btn outline">⧉ Code kopieren</button><button class="btn" onclick="closeDlg('dlg-detail')">Schließen</button></div>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active'); document.getElementById('v-'+t.dataset.v).classList.add('active');
+  });
+  function openDlg(id){document.getElementById(id).classList.add('open')}
+  function closeDlg(id){document.getElementById(id).classList.remove('open')}
+  function reveal(btn){
+    const c=btn.parentElement.querySelector('.code');
+    const hidden=c.classList.toggle('masked');
+    c.textContent=hidden?'••••-•••-••••':c.dataset.code;
+    btn.textContent=hidden?'👁 Anzeigen':'🙈 Verbergen';
+  }
+  document.querySelectorAll('.m-opt').forEach(o=>o.onclick=()=>{document.querySelectorAll('.m-opt').forEach(x=>x.classList.remove('sel'));o.classList.add('sel')});
+  document.querySelectorAll('.scrim').forEach(s=>s.onclick=e=>{if(e.target===s)s.classList.remove('open')});
+</script>
+</body>
+</html>

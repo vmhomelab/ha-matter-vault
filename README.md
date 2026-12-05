@@ -4,7 +4,9 @@ Home Assistant integration that keeps the **QR codes and manual pairing codes** 
 Matter devices safe – so you never have to search for a tiny sticker or a lost box again.
 
 > Status: **early development (0.1.0, `dev` branch)**. Backend and services work; the
-> sidebar panel is the next milestone.
+> sidebar panel from the [UI mockup](docs/mockup/index.html) is the next milestone.
+
+![Mockup](docs/mockup/screenshots/01-geraete.png)
 
 ## Features
 

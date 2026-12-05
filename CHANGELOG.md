@@ -6,3 +6,4 @@
 - Matter onboarding payload codec (QR `MT:` payload, manual pairing code, Verhoeff check digit).
 - Admin-only services: `add_code`, `update_code`, `remove_code`, `list_codes`, `decode_payload`.
 - German and English translations.
+- UI mockup with screenshots in `docs/mockup`.
