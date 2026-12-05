@@ -1,7 +1,8 @@
 # Changelog
 
-## 0.2.0 – unreleased
+## 0.2.0-beta.1 – 2026-12-05 (pre-release)
 
+- Brand icon shipped in `custom_components/matter_vault/brand/` (shown by Home Assistant 2026.12+).
 - **Sidebar panel** (admins only): overview with statistics, search, filters and code cards;
   codes masked until revealed.
 - Add codes by camera scan, photo of the sticker or manual input; native `BarcodeDetector`

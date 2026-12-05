@@ -3,7 +3,15 @@
 Home Assistant integration that keeps the **QR codes and manual pairing codes** of your
 Matter devices safe – so you never have to search for a tiny sticker or a lost box again.
 
-> Status: **early development (0.2.0, `dev` branch)**.
+> Status: **beta (0.2.0-beta.1)**. Pre-releases are built from the `dev` branch, which is
+> the default branch until the first stable release.
+
+## Installing a beta version via HACS
+
+1. Add this repository as custom repository (see *Installation* below).
+2. Open **Matter Vault** in HACS → **Download**.
+3. Expand **Need a different version?** and pick `v0.2.0-beta.1` (marked *pre-release*),
+   download, then restart Home Assistant.
 
 ![Matter Vault panel](docs/screenshots/desktop-list.png)
 
