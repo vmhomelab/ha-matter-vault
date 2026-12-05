@@ -1,10 +1,10 @@
 {
   "domain": "matter_vault",
   "name": "Matter Vault",
+  "after_dependencies": ["logbook"],
   "codeowners": ["@vmhomelab"],
   "config_flow": true,
   "dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
-  "after_dependencies": ["logbook"],
   "documentation": "https://github.com/vmhomelab/ha-matter-vault",
   "integration_type": "service",
   "iot_class": "calculated",
