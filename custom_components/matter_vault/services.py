@@ -9,7 +9,6 @@ from __future__ import annotations
 from typing import Any, NoReturn
 
 import voluptuous as vol
-from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
@@ -31,7 +30,7 @@ from .const import (
     SERVICE_REMOVE_CODE,
     SERVICE_UPDATE_CODE,
 )
-from .store import VaultError, VaultStore, describe_code, resolve_codes
+from .store import VaultError, VaultStore, describe_code, get_store, resolve_any
 
 _METADATA = {
     vol.Optional(ATTR_AREA_ID): vol.Any(None, cv.string),
@@ -58,9 +57,8 @@ DECODE_SCHEMA = vol.Schema({vol.Required(ATTR_PAYLOAD): cv.string})
 
 
 def _get_store(hass: HomeAssistant) -> VaultStore:
-    for entry in hass.config_entries.async_entries(DOMAIN):
-        if entry.state is ConfigEntryState.LOADED:
-            return entry.runtime_data
+    if (store := get_store(hass)) is not None:
+        return store
     raise ServiceValidationError(
         "Matter Vault is not loaded",
         translation_domain=DOMAIN,
@@ -112,10 +110,8 @@ def async_setup_services(hass: HomeAssistant) -> None:
 
     async def decode_payload(call: ServiceCall) -> ServiceResponse:
         _get_store(hass)
-        value: str = call.data[ATTR_PAYLOAD].strip()
-        is_qr = value.upper().startswith("MT:")
         try:
-            qr, manual = resolve_codes(value if is_qr else None, None if is_qr else value)
+            qr, manual = resolve_any(call.data[ATTR_PAYLOAD])
         except VaultError as err:
             _raise(err)
         return {"qr_payload": qr, **describe_code(qr, manual)}

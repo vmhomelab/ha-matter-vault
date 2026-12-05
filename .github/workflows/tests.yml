@@ -16,10 +16,26 @@ jobs:
         run: |
           uv venv -p 3.13 .venv
           uv pip install -p .venv/bin/python pytest-homeassistant-custom-component
+          # Integration requirements + the frontend package matching the installed HA version.
+          FRONTEND=$(.venv/bin/python -c "import json, pathlib, homeassistant.components.frontend as f; print(json.loads((pathlib.Path(f.__file__).parent / 'manifest.json').read_text())['requirements'][0])")
+          REQS=$(jq -r '.requirements[]' custom_components/matter_vault/manifest.json)
+          uv pip install -p .venv/bin/python $REQS "$FRONTEND"
       - name: Ruff
         run: uvx ruff check custom_components tests
       - name: Pytest
         run: .venv/bin/python -m pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax check
+        run: for f in custom_components/matter_vault/frontend/*.js; do node --check "$f"; done
+      - name: Unit tests
+        run: node --test tests/frontend/*.test.mjs
 
   hassfest:
     runs-on: ubuntu-latest

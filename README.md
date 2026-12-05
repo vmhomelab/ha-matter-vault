@@ -3,20 +3,36 @@
 Home Assistant integration that keeps the **QR codes and manual pairing codes** of your
 Matter devices safe – so you never have to search for a tiny sticker or a lost box again.
 
-> Status: **early development (0.1.0, `dev` branch)**. Backend and services work; the
-> sidebar panel from the [UI mockup](docs/mockup/index.html) is the next milestone.
+> Status: **early development (0.2.0, `dev` branch)**.
 
-![Mockup](docs/mockup/screenshots/01-geraete.png)
+![Matter Vault panel](docs/screenshots/desktop-list.png)
 
 ## Features
 
-- Store a Matter QR payload (`MT:...`), a manual pairing code, or both.
-- Decodes QR payloads according to the Matter Core Spec (5.1): vendor/product ID,
-  discriminator, commissioning flow, discovery transports.
-- Derives the manual pairing code from the QR code and validates the Verhoeff check digit.
-- Detects mismatching QR/manual codes and duplicates.
+- **Sidebar panel** (admins only) with overview, search, filters (linked / not linked / area)
+  and one card per device. Codes are **masked by default** – QR code blurred, pairing code
+  hidden – until you click *Show*.
+- **Add codes three ways**
+  - *Scan QR code* with the camera (needs HTTPS, see below),
+  - *Photo* – take or pick a picture of the sticker (works on plain HTTP too; on phones this
+    opens the camera app),
+  - *Type in* the `MT:…` content or the 11/21-digit pairing code.
+- **Detail view** with a large, scannable QR code, the pairing code and all decoded data
+  (vendor/product ID, discriminator, commissioning transports).
+- **Link codes** to a Home Assistant device and area. Matter devices are listed first;
+  choosing a device pre-fills name and area.
+- **Print labels** – A4 sheets 3 × 7 (63.5 × 38.1 mm, Avery L7160-compatible) or 62 mm
+  label printer rolls (62 × 29 mm). Tracks which codes already have a printed label.
+- Decodes QR payloads according to the Matter Core Spec (5.1), derives the manual pairing
+  code from the QR code and validates the Verhoeff check digit. Detects mismatching
+  QR/manual codes, duplicates and foreign (non-Matter) QR codes – with clear,
+  localised error messages.
 - Stored in `.storage/matter_vault` (file mode `0600`) – part of every Home Assistant backup.
-- All services are **admin-only**.
+- German and English UI. Works with light and dark themes and on phones.
+
+| Add (photo / camera / manual) | Details | Label (62 mm) |
+|---|---|---|
+| ![Add](docs/screenshots/add-dialog-detected.png) | ![Details](docs/screenshots/detail.png) | ![Label](docs/screenshots/label-62mm.png) |
 
 ## Installation (HACS, custom repository)
 
@@ -24,6 +40,17 @@ Matter devices safe – so you never have to search for a tiny sticker or a lost
    category *Integration*.
 2. Install **Matter Vault**, restart Home Assistant.
 3. *Settings → Devices & services → Add integration → Matter Vault*.
+4. **Matter Vault** appears in the sidebar for administrators.
+
+Requires Home Assistant 2024.10 or newer.
+
+### Camera scanning
+
+Browsers only allow camera access on secure origins. Live scanning therefore needs
+Home Assistant via **HTTPS** (e.g. Nabu Casa, reverse proxy, Cloudflare Tunnel) or the
+companion app. On plain HTTP use **Photo** – it opens the phone's camera app and decodes
+the picture. QR detection uses the browser's native `BarcodeDetector` where available
+and falls back to the bundled [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0).
 
 ## Services
 
@@ -48,7 +75,8 @@ response_variable: result
 ## Security notes
 
 - A pairing code lets anyone commission the device **after a factory reset**. Treat the
-  vault like a password store; exports and service responses contain the codes in clear text.
+  vault like a password store; service responses contain the codes in clear text.
+- Panel, websocket commands and services are restricted to **administrators**.
 - The storage file is protected by file permissions, not encrypted. Protect your backups.
 - To add an already paired device to another ecosystem (Apple Home, Google Home), open a
   new commissioning window from Home Assistant – the original code only works after a reset.
@@ -57,8 +85,14 @@ response_variable: result
 
 ```bash
 uv venv -p 3.13 .venv
-uv pip install -p .venv/bin/python pytest-homeassistant-custom-component
-.venv/bin/python -m pytest -q
+uv pip install -p .venv/bin/python pytest-homeassistant-custom-component segno==1.6.6 \
+  "$(.venv/bin/python -c "import json,pathlib,homeassistant.components.frontend as f; print(json.loads((pathlib.Path(f.__file__).parent/'manifest.json').read_text())['requirements'][0])")"
+.venv/bin/python -m pytest -q          # backend
+node --test tests/frontend/*.test.mjs  # frontend (translations, error texts)
 ```
+
+The panel is plain JavaScript modules (no build step) in
+`custom_components/matter_vault/frontend/`. A clickable concept mockup lives in
+[`docs/mockup`](docs/mockup/index.html).
 
 Workflow: develop on `dev`, test, then merge into `main` and release.

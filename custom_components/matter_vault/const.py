@@ -8,6 +8,11 @@ TITLE = "Matter Vault"
 STORAGE_KEY = DOMAIN
 STORAGE_VERSION = 1
 
+PANEL_URL_PATH = "matter-vault"
+PANEL_COMPONENT = "matter-vault-panel"
+PANEL_ICON = "mdi:qrcode-scan"
+STATIC_URL_BASE = "/matter_vault_frontend"
+
 SERVICE_ADD_CODE = "add_code"
 SERVICE_UPDATE_CODE = "update_code"
 SERVICE_REMOVE_CODE = "remove_code"

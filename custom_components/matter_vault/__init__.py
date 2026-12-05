@@ -8,8 +8,10 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
 
 from .const import DOMAIN
+from .panel import async_register_panel, async_unregister_panel
 from .services import async_setup_services
 from .store import VaultStore
+from .websocket import async_setup_websocket
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -17,19 +19,22 @@ type MatterVaultConfigEntry = ConfigEntry[VaultStore]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Register services once, independent of the config entry."""
+    """Register services and websocket commands once, independent of the config entry."""
     async_setup_services(hass)
+    async_setup_websocket(hass)
     return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: MatterVaultConfigEntry) -> bool:
-    """Load the vault from storage."""
+    """Load the vault from storage and add the sidebar panel."""
     store = VaultStore(hass)
     await store.async_load()
     entry.runtime_data = store
+    await async_register_panel(hass)
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: MatterVaultConfigEntry) -> bool:
     """Unload the vault. Stored codes are kept on disk."""
+    async_unregister_panel(hass)
     return True

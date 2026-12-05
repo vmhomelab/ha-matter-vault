@@ -93,6 +93,32 @@ def test_decode_rejects_multi_device_qr() -> None:
         decode_qr(f"{REF_QR}*{REF_QR[3:]}")
 
 
+@pytest.mark.parametrize(
+    ("func", "value", "reason"),
+    [
+        (decode_qr, "Y.K9042C00KA0648G00", "prefix"),
+        (decode_qr, "MT:Y.K9042C00KA0648G0!", "charset"),
+        (decode_qr, "MT:Y.K9042C00KA0648G0", "length"),
+        (decode_qr, "MT:ZZZZZZZZZZZZZZZZZZZZ", "range"),
+        (decode_qr, f"{REF_QR}*{REF_QR[3:]}", "multi_device"),
+        (parse_manual_code, "1234", "manual_length"),
+        (parse_manual_code, "34970112333", "check_digit"),
+        (parse_manual_code, "94970112332", "check_digit"),
+    ],
+)
+def test_invalid_payload_reason(func, value: str, reason: str) -> None:
+    with pytest.raises(InvalidPayload) as err:
+        func(value)
+    assert err.value.reason == reason
+
+
+def test_invalid_passcode_reason() -> None:
+    payload = SetupPayload(**{**REF.__dict__, "passcode": 12345678})
+    with pytest.raises(InvalidPayload) as err:
+        encode_qr(payload)
+    assert err.value.reason == "passcode"
+
+
 @pytest.mark.parametrize("passcode", [0, 11111111, 12345678, 87654321, 99999999, 2**27 - 1])
 def test_invalid_passcode_rejected(passcode: int) -> None:
     payload = SetupPayload(**{**REF.__dict__, "passcode": passcode})

@@ -11,11 +11,12 @@ from dataclasses import dataclass, field
 from typing import Any
 from uuid import uuid4
 
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import STORAGE_KEY, STORAGE_VERSION
+from .const import DOMAIN, STORAGE_KEY, STORAGE_VERSION
 from .payload import (
     InvalidPayload,
     decode_qr,
@@ -75,6 +76,7 @@ class VaultCode:
     note: str | None = None
     created_at: str = ""
     updated_at: str = ""
+    label_printed_at: str | None = None
     extra: dict[str, Any] = field(default_factory=dict)
 
     def to_storage(self) -> dict[str, Any]:
@@ -89,6 +91,7 @@ class VaultCode:
             "note": self.note,
             "created_at": self.created_at,
             "updated_at": self.updated_at,
+            "label_printed_at": self.label_printed_at,
             **self.extra,
         }
 
@@ -103,7 +106,7 @@ class VaultCode:
         """Create a code from its persisted representation."""
         known = {
             "id", "name", "qr_payload", "manual_code", "area_id",
-            "device_id", "note", "created_at", "updated_at",
+            "device_id", "note", "created_at", "updated_at", "label_printed_at",
         }  # fmt: skip
         return cls(
             id=data["id"],
@@ -115,6 +118,7 @@ class VaultCode:
             note=data.get("note"),
             created_at=data.get("created_at") or "",
             updated_at=data.get("updated_at") or "",
+            label_printed_at=data.get("label_printed_at"),
             extra={key: value for key, value in data.items() if key not in known},
         )
 
@@ -148,10 +152,10 @@ def resolve_codes(qr_payload: str | None, manual_code: str | None) -> tuple[str 
         payload = decode_qr(qr_payload) if qr_payload else None
         manual = parse_manual_code(manual_code) if manual_code else None
     except InvalidPayload as err:
-        raise InvalidCode(str(err), error=str(err)) from err
+        raise InvalidCode(str(err), error=str(err), reason=err.reason) from err
 
     if payload is None and manual is None:
-        raise InvalidCode("no code given", error="no code given")
+        raise InvalidCode("no code given", error="no code given", reason="missing")
     if payload is not None and manual is not None and not manual.matches(payload):
         raise CodeMismatch("manual pairing code does not belong to the QR code")
 
@@ -160,6 +164,19 @@ def resolve_codes(qr_payload: str | None, manual_code: str | None) -> tuple[str 
         return normalized_qr, manual_code_from_payload(payload)
     assert manual is not None
     return None, manual.digits
+
+
+def resolve_any(value: str) -> tuple[str | None, str]:
+    """Resolve a single scanned/typed value that may be a QR payload or a pairing code.
+
+    Only digits, spaces and dashes are treated as a manual pairing code; anything
+    else (e.g. a scanned URL or Wi-Fi QR code) is validated as QR payload so the
+    user gets the meaningful "must start with MT:" error.
+    """
+    value = (value or "").strip()
+    if value and all(char.isdigit() or char in " -" for char in value):
+        return resolve_codes(None, value)
+    return resolve_codes(value, None)
 
 
 class VaultStore:
@@ -215,7 +232,9 @@ class VaultStore:
             qr_payload=qr,
             created_at=now,
             updated_at=now,
-            **{key: fields.get(key) for key in EDITABLE_FIELDS if key != "name"},
+            area_id=fields.get("area_id"),
+            device_id=fields.get("device_id"),
+            note=fields.get("note"),
         )
         self._codes[code.id] = code
         await self._async_save()
@@ -236,3 +255,19 @@ class VaultStore:
         self.get(code_id)
         del self._codes[code_id]
         await self._async_save()
+
+    async def async_mark_printed(self, code_ids: list[str]) -> None:
+        """Remember that labels were printed for the given codes."""
+        codes = [self.get(code_id) for code_id in code_ids]
+        now = dt_util.utcnow().isoformat()
+        for code in codes:
+            code.label_printed_at = now
+        await self._async_save()
+
+
+def get_store(hass: HomeAssistant) -> VaultStore | None:
+    """Return the store of the loaded config entry, if any."""
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if entry.state is ConfigEntryState.LOADED:
+            return entry.runtime_data
+    return None

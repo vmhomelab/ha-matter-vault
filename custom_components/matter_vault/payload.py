@@ -42,7 +42,14 @@ _MAX_DISCRIMINATOR = 0xFFF
 
 
 class InvalidPayload(ValueError):
-    """Raised when a QR payload or manual pairing code is malformed."""
+    """Raised when a QR payload or manual pairing code is malformed.
+
+    ``reason`` is a stable, machine-readable key used for localised messages.
+    """
+
+    def __init__(self, message: str, reason: str = "invalid") -> None:
+        super().__init__(message)
+        self.reason = reason
 
 
 class CommissioningFlow(IntEnum):
@@ -150,20 +157,20 @@ def verhoeff_check_digit(digits: str) -> int:
 
 def _validate(payload: SetupPayload) -> None:
     if payload.version != 0:
-        raise InvalidPayload(f"unsupported payload version {payload.version}")
+        raise InvalidPayload(f"unsupported payload version {payload.version}", "version")
     if not 0 <= payload.discriminator <= _MAX_DISCRIMINATOR:
-        raise InvalidPayload("discriminator must be between 0 and 4095")
+        raise InvalidPayload("discriminator must be between 0 and 4095", "discriminator")
     _validate_passcode(payload.passcode)
     for name in ("vendor_id", "product_id"):
         if not 0 <= getattr(payload, name) <= 0xFFFF:
-            raise InvalidPayload(f"{name} must fit into 16 bits")
+            raise InvalidPayload(f"{name} must fit into 16 bits", "range")
     if not 0 <= payload.discovery_capabilities <= 0xFF:
-        raise InvalidPayload("discovery capabilities must fit into 8 bits")
+        raise InvalidPayload("discovery capabilities must fit into 8 bits", "range")
 
 
 def _validate_passcode(passcode: int) -> None:
     if not 1 <= passcode <= _MAX_PASSCODE or passcode in _INVALID_PASSCODES:
-        raise InvalidPayload(f"invalid passcode {passcode:08d}")
+        raise InvalidPayload(f"invalid passcode {passcode:08d}", "passcode")
 
 
 # --- QR code ---------------------------------------------------------------------
@@ -186,15 +193,15 @@ def _base38_decode(text: str) -> bytes:
         chunk = text[start : start + 5]
         size = _CHARS_TO_BYTES.get(len(chunk))
         if size is None:
-            raise InvalidPayload("invalid base38 length")
+            raise InvalidPayload("invalid base38 length", "length")
         value = 0
         for char in reversed(chunk):
             idx = _BASE38_INDEX.get(char)
             if idx is None:
-                raise InvalidPayload(f"invalid character {char!r} in QR payload")
+                raise InvalidPayload(f"invalid character {char!r} in QR payload", "charset")
             value = value * 38 + idx
         if value >= 1 << (8 * size):
-            raise InvalidPayload("base38 chunk out of range")
+            raise InvalidPayload("base38 chunk out of range", "range")
         out += value.to_bytes(size, "little")
     return bytes(out)
 
@@ -214,14 +221,16 @@ def decode_qr(text: str) -> SetupPayload:
     """Decode an ``MT:`` QR code string into a :class:`SetupPayload`."""
     text = (text or "").strip()
     if text[: len(QR_PREFIX)].upper() != QR_PREFIX:
-        raise InvalidPayload("QR payload must start with 'MT:'")
+        raise InvalidPayload("QR payload must start with 'MT:'", "prefix")
     body = text[len(QR_PREFIX) :].upper()
     if "*" in body:
-        raise InvalidPayload("QR codes describing multiple devices are not supported")
+        raise InvalidPayload(
+            "QR codes describing multiple devices are not supported", "multi_device"
+        )
 
     raw = _base38_decode(body)
     if len(raw) < _PAYLOAD_BYTES:
-        raise InvalidPayload("QR payload is too short")
+        raise InvalidPayload("QR payload is too short", "length")
 
     # Optional TLV extension data after the fixed part is ignored.
     packed = int.from_bytes(raw[:_PAYLOAD_BYTES], "little")
@@ -233,7 +242,7 @@ def decode_qr(text: str) -> SetupPayload:
     try:
         flow = CommissioningFlow(values.pop("commissioning_flow"))
     except ValueError as err:
-        raise InvalidPayload("reserved commissioning flow") from err
+        raise InvalidPayload("reserved commissioning flow", "flow") from err
 
     payload = SetupPayload(commissioning_flow=flow, **values)
     _validate(payload)
@@ -278,16 +287,16 @@ def parse_manual_code(text: str) -> ManualCodeInfo:
     """Parse and validate a manual pairing code (11 or 21 digits)."""
     digits = normalize_manual_code(text)
     if len(digits) not in (11, 21) or not digits.isdigit():
-        raise InvalidPayload("manual pairing code must have 11 or 21 digits")
+        raise InvalidPayload("manual pairing code must have 11 or 21 digits", "manual_length")
     if verhoeff_check_digit(digits[:-1]) != int(digits[-1]):
-        raise InvalidPayload("manual pairing code check digit mismatch")
+        raise InvalidPayload("manual pairing code check digit mismatch", "check_digit")
 
     first = int(digits[0])
     if first > 7:
-        raise InvalidPayload("manual pairing code has a reserved leading digit")
+        raise InvalidPayload("manual pairing code has a reserved leading digit", "manual_type")
     long_code = bool(first & 0x4)
     if long_code != (len(digits) == 21):
-        raise InvalidPayload("manual pairing code length does not match its type")
+        raise InvalidPayload("manual pairing code length does not match its type", "manual_type")
 
     chunk2 = int(digits[1:6])
     chunk3 = int(digits[6:10])
@@ -299,6 +308,6 @@ def parse_manual_code(text: str) -> ManualCodeInfo:
     if long_code:
         vendor_id, product_id = int(digits[10:15]), int(digits[15:20])
         if vendor_id > 0xFFFF or product_id > 0xFFFF:
-            raise InvalidPayload("vendor or product id out of range")
+            raise InvalidPayload("vendor or product id out of range", "range")
 
     return ManualCodeInfo(digits, passcode, short, vendor_id, product_id)

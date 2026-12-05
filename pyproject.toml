@@ -1,11 +1,12 @@
 [project]
 name = "ha-matter-vault"
-version = "0.1.0"
+version = "0.2.0"
 description = "Home Assistant custom integration that stores Matter QR codes and pairing codes"
 requires-python = ">=3.13"
+dependencies = ["segno==1.6.6"]
 
 [project.optional-dependencies]
-test = ["pytest-homeassistant-custom-component"]
+test = ["pytest-homeassistant-custom-component", "home-assistant-frontend"]
 
 [tool.ruff]
 line-length = 100

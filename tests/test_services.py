@@ -122,6 +122,12 @@ async def test_decode_payload_does_not_store(hass: HomeAssistant, setup_vault, v
     assert (await _call(hass, "list_codes"))["codes"] == []
 
 
+async def test_decode_payload_foreign_qr(hass: HomeAssistant, setup_vault) -> None:
+    with pytest.raises(ServiceValidationError) as err:
+        await _call(hass, "decode_payload", {"payload": "WIFI:S:home;T:WPA;P:secret;;"})
+    assert err.value.translation_placeholders["reason"] == "prefix"
+
+
 async def test_codes_survive_restart(hass: HomeAssistant, hass_storage) -> None:
     hass_storage[STORAGE_KEY] = {
         "version": 1,
