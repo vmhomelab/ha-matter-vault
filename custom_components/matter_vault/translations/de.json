@@ -1,0 +1,115 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Matter Vault",
+        "description": "Speichert die QR-Codes und Kopplungscodes deiner Matter-Geräte sicher in Home Assistant. Die Codes sind Teil jedes Home-Assistant-Backups."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Matter Vault ist bereits eingerichtet."
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Matter Vault ist nicht geladen."
+    },
+    "invalid_code": {
+      "message": "Ungültiger Matter-Code: {error}"
+    },
+    "code_mismatch": {
+      "message": "Der Kopplungscode gehört nicht zu diesem QR-Code."
+    },
+    "duplicate_code": {
+      "message": "Dieser Code ist bereits als „{name}“ gespeichert."
+    },
+    "unknown_code": {
+      "message": "Kein gespeicherter Code mit der ID {code_id}."
+    },
+    "unknown": {
+      "message": "Unbekannter Matter-Vault-Fehler."
+    }
+  },
+  "services": {
+    "add_code": {
+      "name": "Code hinzufügen",
+      "description": "Speichert einen Matter-QR-Code und/oder Kopplungscode.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Anzeigename des Geräts."
+        },
+        "qr_payload": {
+          "name": "QR-Inhalt",
+          "description": "Inhalt des Matter-QR-Codes, beginnt mit MT:."
+        },
+        "manual_code": {
+          "name": "Kopplungscode",
+          "description": "11- oder 21-stelliger Zahlencode neben dem QR-Code."
+        },
+        "area_id": {
+          "name": "Bereich",
+          "description": "Bereich, zu dem das Gerät gehört."
+        },
+        "device_id": {
+          "name": "Gerät",
+          "description": "Home-Assistant-Gerät, zu dem der Code gehört."
+        },
+        "note": {
+          "name": "Notiz",
+          "description": "Freitext, z. B. wo der Original-Aufkleber ist."
+        }
+      }
+    },
+    "update_code": {
+      "name": "Code bearbeiten",
+      "description": "Ändert die Angaben zu einem gespeicherten Code.",
+      "fields": {
+        "code_id": {
+          "name": "Code-ID",
+          "description": "ID des gespeicherten Codes."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Anzeigename des Geräts."
+        },
+        "area_id": {
+          "name": "Bereich",
+          "description": "Bereich, zu dem das Gerät gehört."
+        },
+        "device_id": {
+          "name": "Gerät",
+          "description": "Home-Assistant-Gerät, zu dem der Code gehört."
+        },
+        "note": {
+          "name": "Notiz",
+          "description": "Freitext, z. B. wo der Original-Aufkleber ist."
+        }
+      }
+    },
+    "remove_code": {
+      "name": "Code löschen",
+      "description": "Löscht einen gespeicherten Code.",
+      "fields": {
+        "code_id": {
+          "name": "Code-ID",
+          "description": "ID des gespeicherten Codes."
+        }
+      }
+    },
+    "list_codes": {
+      "name": "Codes auflisten",
+      "description": "Gibt alle gespeicherten Codes inklusive Kopplungscodes zurück."
+    },
+    "decode_payload": {
+      "name": "Code auslesen",
+      "description": "Liest einen Matter-QR-Inhalt oder Kopplungscode aus, ohne ihn zu speichern.",
+      "fields": {
+        "payload": {
+          "name": "Code",
+          "description": "QR-Inhalt (MT:...) oder Kopplungscode."
+        }
+      }
+    }
+  }
+}

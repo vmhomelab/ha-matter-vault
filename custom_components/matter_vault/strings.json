@@ -1,0 +1,115 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Matter Vault",
+        "description": "Store the QR codes and pairing codes of your Matter devices safely in Home Assistant. Codes are included in Home Assistant backups."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Matter Vault is already set up."
+    }
+  },
+  "exceptions": {
+    "not_loaded": {
+      "message": "Matter Vault is not loaded."
+    },
+    "invalid_code": {
+      "message": "Invalid Matter code: {error}"
+    },
+    "code_mismatch": {
+      "message": "The manual pairing code does not belong to the QR code."
+    },
+    "duplicate_code": {
+      "message": "This code is already stored as \"{name}\"."
+    },
+    "unknown_code": {
+      "message": "No stored code with id {code_id}."
+    },
+    "unknown": {
+      "message": "Unknown Matter Vault error."
+    }
+  },
+  "services": {
+    "add_code": {
+      "name": "Add code",
+      "description": "Stores a Matter QR code and/or manual pairing code.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Friendly name of the device."
+        },
+        "qr_payload": {
+          "name": "QR payload",
+          "description": "Content of the Matter QR code, starting with MT:."
+        },
+        "manual_code": {
+          "name": "Manual pairing code",
+          "description": "11 or 21 digit pairing code printed next to the QR code."
+        },
+        "area_id": {
+          "name": "Area",
+          "description": "Area the device belongs to."
+        },
+        "device_id": {
+          "name": "Device",
+          "description": "Home Assistant device this code belongs to."
+        },
+        "note": {
+          "name": "Note",
+          "description": "Free text, e.g. where the original sticker is."
+        }
+      }
+    },
+    "update_code": {
+      "name": "Update code",
+      "description": "Changes the metadata of a stored code.",
+      "fields": {
+        "code_id": {
+          "name": "Code ID",
+          "description": "ID of the stored code."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Friendly name of the device."
+        },
+        "area_id": {
+          "name": "Area",
+          "description": "Area the device belongs to."
+        },
+        "device_id": {
+          "name": "Device",
+          "description": "Home Assistant device this code belongs to."
+        },
+        "note": {
+          "name": "Note",
+          "description": "Free text, e.g. where the original sticker is."
+        }
+      }
+    },
+    "remove_code": {
+      "name": "Remove code",
+      "description": "Deletes a stored code.",
+      "fields": {
+        "code_id": {
+          "name": "Code ID",
+          "description": "ID of the stored code."
+        }
+      }
+    },
+    "list_codes": {
+      "name": "List codes",
+      "description": "Returns all stored codes including the pairing codes."
+    },
+    "decode_payload": {
+      "name": "Decode payload",
+      "description": "Decodes a Matter QR payload or manual pairing code without storing it.",
+      "fields": {
+        "payload": {
+          "name": "Payload",
+          "description": "QR payload (MT:...) or manual pairing code."
+        }
+      }
+    }
+  }
+}
