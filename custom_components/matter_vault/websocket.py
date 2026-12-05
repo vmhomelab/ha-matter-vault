@@ -13,11 +13,22 @@ from typing import Any
 
 import voluptuous as vol
 from homeassistant.components import websocket_api
+from homeassistant.components.logbook import async_log_entry
 from homeassistant.core import HomeAssistant, callback
 
-from .const import DOMAIN
+from .backup import build_export, resolve_import_records
+from .const import CONF_LOG_REVEALS, CONF_MASK_CODES, DEFAULT_OPTIONS, DOMAIN, REVEAL_ACTIONS, TITLE
 from .qr import qr_image
-from .store import VaultCode, VaultError, VaultStore, describe_code, get_store, resolve_any
+from .store import (
+    VaultCode,
+    VaultError,
+    VaultStore,
+    describe_code,
+    get_entry,
+    get_settings,
+    get_store,
+    resolve_any,
+)
 
 type _Handler = Callable[
     [HomeAssistant, websocket_api.ActiveConnection, dict[str, Any], VaultStore],
@@ -145,6 +156,98 @@ async def ws_decode(hass, connection, msg, store: VaultStore) -> None:
     )
 
 
+@websocket_api.websocket_command({vol.Required("type"): "matter_vault/export"})
+@websocket_api.require_admin
+@websocket_api.async_response
+@_with_store
+async def ws_export(hass, connection, msg, store: VaultStore) -> None:
+    """Return all codes in the portable export format (clear text!)."""
+    connection.send_result(msg["id"], build_export(hass, store))
+
+
+@websocket_api.websocket_command(
+    {vol.Required("type"): "matter_vault/import", vol.Required("codes"): [dict]}
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+@_with_store
+async def ws_import(hass, connection, msg, store: VaultStore) -> None:
+    """Import codes; duplicates are skipped and invalid rows reported per index."""
+    result = await store.async_import(resolve_import_records(hass, msg["codes"]))
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command({vol.Required("type"): "matter_vault/settings"})
+@websocket_api.require_admin
+@websocket_api.async_response
+@_with_store
+async def ws_settings(hass, connection, msg, store: VaultStore) -> None:
+    """Return the effective settings."""
+    connection.send_result(msg["id"], get_settings(get_entry(hass)))
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "matter_vault/settings/update",
+        vol.Optional(CONF_MASK_CODES): bool,
+        vol.Optional(CONF_LOG_REVEALS): bool,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+@_with_store
+async def ws_settings_update(hass, connection, msg, store: VaultStore) -> None:
+    """Change settings (stored as config entry options, no reload)."""
+    entry = get_entry(hass)
+    assert entry is not None
+    changes = {key: msg[key] for key in DEFAULT_OPTIONS if key in msg}
+    hass.config_entries.async_update_entry(entry, options={**get_settings(entry), **changes})
+    connection.send_result(msg["id"], get_settings(entry))
+
+
+_REVEAL_MESSAGES = {
+    "de": {
+        "show": "Kopplungscode von „{name}“ angezeigt",
+        "copy": "Kopplungscode von „{name}“ kopiert",
+        "details": "Details von „{name}“ geöffnet",
+        "print": "Etikett für „{name}“ gedruckt",
+    },
+    "en": {
+        "show": "pairing code of “{name}” shown",
+        "copy": "pairing code of “{name}” copied",
+        "details": "details of “{name}” opened",
+        "print": "label for “{name}” printed",
+    },
+}
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): "matter_vault/codes/reveal",
+        vol.Required("code_id"): str,
+        vol.Required("action"): vol.In(REVEAL_ACTIONS),
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+@_with_store
+async def ws_reveal(hass, connection, msg, store: VaultStore) -> None:
+    """Record that a code was revealed; logged to the logbook if enabled."""
+    code = store.get(msg["code_id"])
+    logged = get_settings(get_entry(hass))[CONF_LOG_REVEALS]
+    if logged:
+        language = (hass.config.language or "en").split("-")[0]
+        template = _REVEAL_MESSAGES.get(language, _REVEAL_MESSAGES["en"])[msg["action"]]
+        async_log_entry(
+            hass,
+            TITLE,
+            template.format(name=code.name),
+            domain=DOMAIN,
+            context=connection.context(msg),
+        )
+    connection.send_result(msg["id"], {"logged": logged})
+
+
 @callback
 def async_setup_websocket(hass: HomeAssistant) -> None:
     """Register the websocket commands."""
@@ -155,5 +258,10 @@ def async_setup_websocket(hass: HomeAssistant) -> None:
         ws_remove_code,
         ws_labels_printed,
         ws_decode,
+        ws_export,
+        ws_import,
+        ws_settings,
+        ws_settings_update,
+        ws_reveal,
     ):
         websocket_api.async_register_command(hass, command)

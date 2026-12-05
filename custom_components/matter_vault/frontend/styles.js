@@ -123,6 +123,12 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
 .center { text-align: center; } .muted { color: var(--mv-muted); font-size: 13px; }
 .check { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
 .check input { width: auto; }
+.check.toggle { align-items: flex-start; margin: 14px 0; } .check.toggle input { margin-top: 3px; }
+.dlg-b h3 { font-size: 15px; margin: 18px 0 4px; } .dlg-b h3:first-child { margin-top: 0; }
+.row-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+.alert ul { margin: 4px 0 0; padding-left: 18px; }
+pre.yaml { background: var(--secondary-background-color, #f5f5f5); border-radius: 8px; padding: 10px 12px;
+  font-size: 12px; overflow-x: auto; margin: 6px 0; user-select: all; }
 @media (max-width: 870px) {
   .stats { grid-template-columns: 1fr 1fr; }
   .kv { grid-template-columns: 1fr; gap: 0 0; } .kv .k { margin-top: 6px; }

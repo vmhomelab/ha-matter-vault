@@ -16,6 +16,7 @@ export class DetailDialog {
     const device = devices[code.device_id];
     const area = areas[code.area_id];
     const discovery = (code.discovery || []).map((d) => t(hass, `discovery_${d}`)).join(", ");
+    api.reveal(hass, code.id, "details");
     const row = (key, value) => (value ? `<div class="k">${tr(key)}</div><div>${value}</div>` : "");
     const dialog = createDialog(this.panel.shadowRoot);
     dialog.innerHTML = `
@@ -130,6 +131,7 @@ export class LabelsDialog {
           areaNames,
         );
         printed = codes.map((c) => c.id);
+        printed.forEach((id) => api.reveal(hass, id, "print"));
         $('[data-act="mark"]').disabled = false;
       } else if (act === "mark" && printed.length) {
         try {

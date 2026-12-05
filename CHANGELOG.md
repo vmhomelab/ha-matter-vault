@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.0-beta.2 – 2026-12-05 (pre-release)
+
+- **Export & import** in the panel: JSON (complete), CSV (Excel-friendly) and a printable
+  PDF overview with QR codes. Import of JSON exports and CSV files (also with German column
+  names); duplicates are skipped, invalid entries listed with the reason, areas matched by
+  name. New admin service `matter_vault.export`.
+- **Dashboard card** `custom:matter-vault-card` with visual editor (title, area filter,
+  QR codes on/off). Registered automatically, shows codes only to administrators.
+- **Settings** in the panel and as options flow: mask codes by default, log revealed codes
+  (show, copy, details, print) in the logbook with the user – without the code itself.
+- Panel and cards update live via the `matter_vault_updated` event (no payload).
+- Fix: register the card only after the frontend has installed its custom-element
+  registry, otherwise the card could randomly fail with "Custom element doesn't exist".
+
 ## 0.2.0-beta.1 – 2026-12-05 (pre-release)
 
 - Brand icon shipped in `custom_components/matter_vault/brand/` (shown by Home Assistant 2026.12+).

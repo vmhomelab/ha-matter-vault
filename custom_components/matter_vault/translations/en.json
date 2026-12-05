@@ -28,6 +28,9 @@
     },
     "unknown": {
       "message": "Unknown Matter Vault error."
+    },
+    "name_required": {
+      "message": "A name is required."
     }
   },
   "services": {
@@ -108,6 +111,26 @@
         "payload": {
           "name": "Payload",
           "description": "QR payload (MT:...) or manual pairing code."
+        }
+      }
+    },
+    "export": {
+      "name": "Export codes",
+      "description": "Returns all stored codes in the Matter Vault export format (pairing codes in clear text)."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Matter Vault settings",
+        "description": "These settings can also be changed in the Matter Vault panel.",
+        "data": {
+          "mask_codes": "Mask codes by default",
+          "log_reveals": "Log revealed codes in the logbook"
+        },
+        "data_description": {
+          "mask_codes": "QR codes are blurred and pairing codes hidden until you click Show.",
+          "log_reveals": "Adds a logbook entry with the user whenever a code is shown, copied, opened or printed."
         }
       }
     }

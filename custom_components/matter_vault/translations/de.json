@@ -28,6 +28,9 @@
     },
     "unknown": {
       "message": "Unbekannter Matter-Vault-Fehler."
+    },
+    "name_required": {
+      "message": "Ein Name ist erforderlich."
     }
   },
   "services": {
@@ -108,6 +111,26 @@
         "payload": {
           "name": "Code",
           "description": "QR-Inhalt (MT:...) oder Kopplungscode."
+        }
+      }
+    },
+    "export": {
+      "name": "Codes exportieren",
+      "description": "Gibt alle gespeicherten Codes im Matter-Vault-Exportformat zurück (Kopplungscodes im Klartext)."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Matter-Vault-Einstellungen",
+        "description": "Diese Einstellungen lassen sich auch in der Matter-Vault-Seite ändern.",
+        "data": {
+          "mask_codes": "Codes standardmäßig verdecken",
+          "log_reveals": "Aufgedeckte Codes im Logbuch protokollieren"
+        },
+        "data_description": {
+          "mask_codes": "QR-Codes sind unscharf und Kopplungscodes verborgen, bis man auf „Anzeigen“ klickt.",
+          "log_reveals": "Schreibt mit Benutzer ins Logbuch, wenn ein Code angezeigt, kopiert, geöffnet oder gedruckt wird."
         }
       }
     }

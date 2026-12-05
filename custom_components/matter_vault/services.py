@@ -14,6 +14,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.service import async_register_admin_service
 
+from .backup import build_export
 from .const import (
     ATTR_AREA_ID,
     ATTR_CODE_ID,
@@ -26,6 +27,7 @@ from .const import (
     DOMAIN,
     SERVICE_ADD_CODE,
     SERVICE_DECODE_PAYLOAD,
+    SERVICE_EXPORT,
     SERVICE_LIST_CODES,
     SERVICE_REMOVE_CODE,
     SERVICE_UPDATE_CODE,
@@ -116,12 +118,16 @@ def async_setup_services(hass: HomeAssistant) -> None:
             _raise(err)
         return {"qr_payload": qr, **describe_code(qr, manual)}
 
+    async def export(call: ServiceCall) -> ServiceResponse:
+        return build_export(hass, _get_store(hass))
+
     for name, func, schema, response in (
         (SERVICE_ADD_CODE, add_code, ADD_SCHEMA, SupportsResponse.OPTIONAL),
         (SERVICE_UPDATE_CODE, update_code, UPDATE_SCHEMA, SupportsResponse.OPTIONAL),
         (SERVICE_REMOVE_CODE, remove_code, REMOVE_SCHEMA, SupportsResponse.OPTIONAL),
         (SERVICE_LIST_CODES, list_codes, vol.Schema({}), SupportsResponse.ONLY),
         (SERVICE_DECODE_PAYLOAD, decode_payload, DECODE_SCHEMA, SupportsResponse.ONLY),
+        (SERVICE_EXPORT, export, vol.Schema({}), SupportsResponse.ONLY),
     ):
         async_register_admin_service(
             hass, DOMAIN, name, func, schema=schema, supports_response=response

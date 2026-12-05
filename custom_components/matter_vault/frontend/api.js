@@ -9,7 +9,39 @@ export const api = {
   decode: (hass, payload) => hass.callWS({ type: "matter_vault/decode", payload }),
   markPrinted: (hass, codeIds) =>
     hass.callWS({ type: "matter_vault/labels/printed", code_ids: codeIds }),
+  exportAll: (hass) => hass.callWS({ type: "matter_vault/export" }),
+  importCodes: (hass, codes) => hass.callWS({ type: "matter_vault/import", codes }),
+  settings: (hass) => hass.callWS({ type: "matter_vault/settings" }),
+  updateSettings: (hass, data) => hass.callWS({ type: "matter_vault/settings/update", ...data }),
+  // Fire-and-forget: logging must never block showing a code (or break on older backends).
+  reveal: (hass, codeId, action) =>
+    hass.callWS({ type: "matter_vault/codes/reveal", code_id: codeId, action }).catch(() => null),
 };
+
+export const DEFAULT_SETTINGS = { mask_codes: true, log_reveals: false };
+export const UPDATED_EVENT = "matter_vault_updated";
+
+/** Subscribe to vault changes; returns an unsubscribe function (never throws). */
+export async function subscribeUpdates(hass, callback) {
+  try {
+    return await hass.connection.subscribeEvents(callback, UPDATED_EVENT);
+  } catch {
+    return () => {};
+  }
+}
+
+/** Trigger a file download of the given text. */
+export function downloadText(filename, text, mime) {
+  const url = URL.createObjectURL(new Blob([text], { type: mime }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.style.display = "none";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 /** Load areas and devices from the registries (admin panel, so the full lists are fine). */
 export async function loadRegistries(hass) {

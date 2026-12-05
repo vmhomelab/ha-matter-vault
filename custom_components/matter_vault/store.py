@@ -11,12 +11,12 @@ from dataclasses import dataclass, field
 from typing import Any
 from uuid import uuid4
 
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, STORAGE_KEY, STORAGE_VERSION
+from .const import DEFAULT_OPTIONS, DOMAIN, EVENT_UPDATED, STORAGE_KEY, STORAGE_VERSION
 from .payload import (
     InvalidPayload,
     decode_qr,
@@ -58,6 +58,12 @@ class UnknownCode(VaultError):
     """No code with the given id exists."""
 
     translation_key = "unknown_code"
+
+
+class NameRequired(VaultError):
+    """A code needs a non-empty name."""
+
+    translation_key = "name_required"
 
 
 EDITABLE_FIELDS = ("name", "area_id", "device_id", "note")
@@ -184,6 +190,7 @@ class VaultStore:
 
     def __init__(self, hass: HomeAssistant) -> None:
         """Initialise the store."""
+        self._hass = hass
         self._store: Store[dict[str, Any]] = Store(
             hass, STORAGE_VERSION, STORAGE_KEY, private=True, atomic_writes=True
         )
@@ -198,6 +205,8 @@ class VaultStore:
         await self._store.async_save(
             {"codes": [code.to_storage() for code in self._codes.values()]}
         )
+        # No payload on purpose: events end up in the recorder database.
+        self._hass.bus.async_fire(EVENT_UPDATED)
 
     @property
     def codes(self) -> list[VaultCode]:
@@ -264,10 +273,92 @@ class VaultStore:
             code.label_printed_at = now
         await self._async_save()
 
+    async def async_import(self, records: list[dict[str, Any]]) -> dict[str, list[Any]]:
+        """Add many codes at once; duplicates are skipped, invalid rows reported.
+
+        Records must already carry resolved ``area_id``/``device_id`` values.
+        Everything valid is persisted with a single write.
+        """
+        by_manual = {code.manual_code: code.name for code in self._codes.values()}
+        by_qr = {code.qr_payload: code.name for code in self._codes.values() if code.qr_payload}
+        now = dt_util.utcnow().isoformat()
+        added: list[str] = []
+        skipped: list[dict[str, Any]] = []
+        failed: list[dict[str, Any]] = []
+        new_codes: list[VaultCode] = []
+
+        for index, record in enumerate(records):
+            name = (_text(record.get("name")) or "").strip()
+            try:
+                if not name:
+                    raise NameRequired("name is required")
+                qr, manual = resolve_codes(
+                    _text(record.get("qr_payload")), _text(record.get("manual_code"))
+                )
+            except VaultError as err:
+                failed.append(
+                    {
+                        "index": index,
+                        "name": name,
+                        "error": err.translation_key,
+                        "placeholders": err.placeholders,
+                    }
+                )
+                continue
+
+            existing = by_manual.get(manual) or (by_qr.get(qr) if qr else None)
+            if existing is not None:
+                skipped.append({"index": index, "name": name, "existing": existing})
+                continue
+
+            new_codes.append(
+                VaultCode(
+                    id=uuid4().hex,
+                    name=name,
+                    manual_code=manual,
+                    qr_payload=qr,
+                    area_id=_text(record.get("area_id")),
+                    device_id=_text(record.get("device_id")),
+                    note=_text(record.get("note")),
+                    created_at=_text(record.get("created_at")) or now,
+                    updated_at=now,
+                    label_printed_at=_text(record.get("label_printed_at")),
+                )
+            )
+            by_manual[manual] = name
+            if qr:
+                by_qr[qr] = name
+            added.append(name)
+
+        if new_codes:
+            self._codes.update({code.id: code for code in new_codes})
+            await self._async_save()
+        return {"added": added, "skipped": skipped, "failed": failed}
+
+
+def _text(value: Any) -> str | None:
+    """Return a non-empty string or None (import data may contain numbers/blanks)."""
+    if value is None or isinstance(value, bool):
+        return None
+    text = str(value).strip()
+    return text or None
+
+
+def get_entry(hass: HomeAssistant) -> ConfigEntry | None:
+    """Return the loaded config entry, if any."""
+    for entry in hass.config_entries.async_entries(DOMAIN):
+        if entry.state is ConfigEntryState.LOADED:
+            return entry
+    return None
+
+
+def get_settings(entry: ConfigEntry | None) -> dict[str, bool]:
+    """Return the effective options (defaults merged with the entry options)."""
+    options = entry.options if entry else {}
+    return {key: bool(options.get(key, default)) for key, default in DEFAULT_OPTIONS.items()}
+
 
 def get_store(hass: HomeAssistant) -> VaultStore | None:
     """Return the store of the loaded config entry, if any."""
-    for entry in hass.config_entries.async_entries(DOMAIN):
-        if entry.state is ConfigEntryState.LOADED:
-            return entry.runtime_data
-    return None
+    entry = get_entry(hass)
+    return entry.runtime_data if entry else None

@@ -1,4 +1,4 @@
-"""Sidebar panel registration for Matter Vault."""
+"""Sidebar panel and dashboard card registration for Matter Vault."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.loader import async_get_integration
 
 from .const import (
+    CARD_MODULE,
     DOMAIN,
     PANEL_COMPONENT,
     PANEL_ICON,
@@ -20,10 +21,11 @@ from .const import (
 
 FRONTEND_DIR = Path(__file__).parent / "frontend"
 _STATIC_REGISTERED = f"{DOMAIN}_static_registered"
+_CARD_URL = f"{DOMAIN}_card_url"
 
 
 async def async_register_panel(hass: HomeAssistant) -> None:
-    """Serve the frontend files and add the admin-only sidebar panel."""
+    """Serve the frontend files, add the admin-only sidebar panel and the card."""
     version = (await async_get_integration(hass, DOMAIN)).version
     # Versioned URL: browsers fetch fresh modules (incl. relative imports) after an update.
     url_base = f"{STATIC_URL_BASE}/{version}"
@@ -45,7 +47,15 @@ async def async_register_panel(hass: HomeAssistant) -> None:
         config={},
     )
 
+    # Loaded on every dashboard so `custom:matter-vault-card` works without a manual
+    # Lovelace resource. The card itself only shows data to administrators.
+    card_url = f"{url_base}/{CARD_MODULE}"
+    frontend.add_extra_js_url(hass, card_url)
+    hass.data[_CARD_URL] = card_url
+
 
 def async_unregister_panel(hass: HomeAssistant) -> None:
-    """Remove the sidebar panel."""
+    """Remove the sidebar panel and the card module."""
     frontend.async_remove_panel(hass, PANEL_URL_PATH, warn_if_unknown=False)
+    if card_url := hass.data.pop(_CARD_URL, None):
+        frontend.remove_extra_js_url(hass, card_url)

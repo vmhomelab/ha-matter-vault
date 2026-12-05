@@ -4,11 +4,12 @@
   "codeowners": ["@vmhomelab"],
   "config_flow": true,
   "dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
+  "after_dependencies": ["logbook"],
   "documentation": "https://github.com/vmhomelab/ha-matter-vault",
   "integration_type": "service",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/vmhomelab/ha-matter-vault/issues",
   "requirements": ["segno==1.6.6"],
   "single_config_entry": true,
-  "version": "0.2.0b1"
+  "version": "0.2.0b2"
 }

@@ -1,5 +1,6 @@
 // Matter Vault sidebar panel (vanilla web component, no build step).
-import { api, copyText, deviceName, esc, loadRegistries, toast } from "./api.js";
+import { api, copyText, DEFAULT_SETTINGS, deviceName, esc, loadRegistries, subscribeUpdates, toast } from "./api.js";
+import { BackupDialog, SettingsDialog } from "./backup-dialog.js";
 import { CodeDialog } from "./code-dialog.js";
 import { DetailDialog, LabelsDialog } from "./dialogs.js";
 import { errorText, t } from "./i18n.js";
@@ -13,11 +14,43 @@ class MatterVaultPanel extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this.codes = [];
     this.registries = { areas: {}, devices: {} };
-    this.revealed = new Set();
+    // Codes whose visibility differs from the default (masked or not, see settings).
+    this.toggled = new Set();
+    this.settings = { ...DEFAULT_SETTINGS };
     this.filter = { text: "", mode: "all", area: "" };
     this.codeDialog = new CodeDialog(this);
     this.detailDialog = new DetailDialog(this);
     this.labelsDialog = new LabelsDialog(this);
+    this.backupDialog = new BackupDialog(this);
+    this.settingsDialog = new SettingsDialog(this);
+  }
+
+  connectedCallback() {
+    if (this._hass && this._ready) this._subscribe();
+  }
+
+  disconnectedCallback() {
+    this._unsub?.then((unsub) => unsub());
+    this._unsub = null;
+  }
+
+  _subscribe() {
+    if (this._unsub) return;
+    // Changes from other tabs, users, services or imports show up without a manual refresh.
+    this._unsub = subscribeUpdates(this.hass, () => {
+      clearTimeout(this._reloadTimer);
+      this._reloadTimer = setTimeout(() => this.reload(), 300);
+    });
+  }
+
+  isShown(code) {
+    return this.settings.mask_codes ? this.toggled.has(code.id) : !this.toggled.has(code.id);
+  }
+
+  applySettings(settings) {
+    this.settings = { ...DEFAULT_SETTINGS, ...settings };
+    this.toggled.clear();
+    this._renderList();
   }
 
   set hass(hass) {
@@ -43,6 +76,8 @@ class MatterVaultPanel extends HTMLElement {
         <ha-menu-button></ha-menu-button>
         <div class="title">${tr("title")}</div>
         <button class="icon-btn" data-act="labels" title="${tr("print_labels")}"><ha-icon icon="mdi:printer"></ha-icon></button>
+        <button class="icon-btn" data-act="backup" title="${tr("backup_title")}"><ha-icon icon="mdi:database-export"></ha-icon></button>
+        <button class="icon-btn" data-act="settings" title="${tr("settings_title")}"><ha-icon icon="mdi:cog"></ha-icon></button>
         <button class="icon-btn" data-act="add" title="${tr("add")}"><ha-icon icon="mdi:plus"></ha-icon></button>
       </div>
       <div class="content">
@@ -70,13 +105,24 @@ class MatterVaultPanel extends HTMLElement {
       this._renderList();
     });
     this.shadowRoot.addEventListener("click", (ev) => this._onClick(ev));
+    this._ready = true;
+    if (this.isConnected) this._subscribe();
     await this.reload(true);
   }
 
   async reload(withRegistries = false) {
     try {
       if (withRegistries) this.registries = await loadRegistries(this.hass);
-      this.codes = await api.list(this.hass);
+      const [codes, settings] = await Promise.all([
+        api.list(this.hass),
+        api.settings(this.hass).catch(() => this.settings),
+      ]);
+      this.codes = codes;
+      // Settings changed elsewhere (options dialog, another tab): apply them.
+      if (JSON.stringify(settings) !== JSON.stringify(this.settings)) {
+        this.settings = { ...DEFAULT_SETTINGS, ...settings };
+        this.toggled.clear();
+      }
       this.error = null;
     } catch (err) {
       this.error = errorText(this.hass, err);
@@ -97,13 +143,18 @@ class MatterVaultPanel extends HTMLElement {
         return this.codeDialog.open();
       case "labels":
         return this.labelsDialog.open();
+      case "backup":
+        return this.backupDialog.open();
+      case "settings":
+        return this.settingsDialog.open();
       case "mode":
         this.filter.mode = target.dataset.mode;
         this.shadowRoot.querySelectorAll(".chip").forEach((c) => c.classList.toggle("on", c === target));
         return this._renderList();
       case "reveal":
-        if (this.revealed.has(code.id)) this.revealed.delete(code.id);
-        else this.revealed.add(code.id);
+        if (this.toggled.has(code.id)) this.toggled.delete(code.id);
+        else this.toggled.add(code.id);
+        if (this.isShown(code)) api.reveal(this.hass, code.id, "show");
         return this._renderList();
       case "copy":
         return this.copyCode(code);
@@ -117,6 +168,7 @@ class MatterVaultPanel extends HTMLElement {
   }
 
   async copyCode(code) {
+    api.reveal(this.hass, code.id, "copy");
     try {
       await copyText(code.manual_code_formatted);
       toast(this, t(this.hass, "copied"));
@@ -188,7 +240,7 @@ class MatterVaultPanel extends HTMLElement {
   _card(code) {
     const hass = this.hass;
     const tr = (k) => esc(t(hass, k));
-    const shown = this.revealed.has(code.id);
+    const shown = this.isShown(code);
     const device = this.registries.devices[code.device_id];
     const area = this.registries.areas[code.area_id];
     const subtitle = [deviceName(device), area?.name].filter(Boolean).join(" · ");

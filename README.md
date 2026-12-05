@@ -3,14 +3,14 @@
 Home Assistant integration that keeps the **QR codes and manual pairing codes** of your
 Matter devices safe – so you never have to search for a tiny sticker or a lost box again.
 
-> Status: **beta (0.2.0-beta.1)**. Pre-releases are built from the `dev` branch, which is
+> Status: **beta (0.2.0-beta.2)**. Pre-releases are built from the `dev` branch, which is
 > the default branch until the first stable release.
 
 ## Installing a beta version via HACS
 
 1. Add this repository as custom repository (see *Installation* below).
 2. Open **Matter Vault** in HACS → **Download**.
-3. Expand **Need a different version?** and pick `v0.2.0-beta.1` (marked *pre-release*),
+3. Expand **Need a different version?** and pick the newest `v0.2.0-beta.*` (marked *pre-release*),
    download, then restart Home Assistant.
 
 ![Matter Vault panel](docs/screenshots/desktop-list.png)
@@ -35,12 +35,38 @@ Matter devices safe – so you never have to search for a tiny sticker or a lost
   code from the QR code and validates the Verhoeff check digit. Detects mismatching
   QR/manual codes, duplicates and foreign (non-Matter) QR codes – with clear,
   localised error messages.
+- **Export & import** – JSON (complete, re-importable), CSV (Excel-friendly, `;`, UTF-8)
+  and a printable **PDF overview** with QR codes. Import accepts the JSON export or any CSV
+  with a `name` and `manual_code`/`qr_payload` column (German headers like *Kopplungscode*,
+  *Bereich*, *Notiz* work too). Existing codes are skipped, invalid rows are listed with
+  the reason; areas are matched by name, so a backup can move to another instance.
+- **Dashboard card** `custom:matter-vault-card` – all codes or only one area, with or
+  without QR codes, visual editor included. Loaded automatically (no Lovelace resource
+  needed) and only shows codes to administrators.
+- **Settings** (panel ⚙ or *Settings → Devices & services → Matter Vault → Configure*):
+  *mask codes by default* and *log revealed codes in the logbook* (who showed, copied,
+  opened or printed which code – never the code itself).
+- Panel and cards **update live** when codes or settings change (other tab, other user,
+  service call, import).
 - Stored in `.storage/matter_vault` (file mode `0600`) – part of every Home Assistant backup.
 - German and English UI. Works with light and dark themes and on phones.
 
 | Add (photo / camera / manual) | Details | Label (62 mm) |
 |---|---|---|
 | ![Add](docs/screenshots/add-dialog-detected.png) | ![Details](docs/screenshots/detail.png) | ![Label](docs/screenshots/label-62mm.png) |
+
+| Dashboard card | Export & import | PDF overview |
+|---|---|---|
+| ![Card](docs/screenshots/card.png) | ![Export & import](docs/screenshots/export-import.png) | ![PDF overview](docs/screenshots/export-overview.png) |
+
+### Dashboard card
+
+```yaml
+type: custom:matter-vault-card
+title: Küche          # optional, default "Matter Vault"
+area: kuche           # optional area_id – only codes of this area
+show_qr: false        # optional, default true
+```
 
 ## Installation (HACS, custom repository)
 
@@ -69,6 +95,7 @@ and falls back to the bundled [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0)
 | `matter_vault.remove_code` | optional | Delete a code |
 | `matter_vault.list_codes` | only | Return all stored codes |
 | `matter_vault.decode_payload` | only | Decode a QR payload or manual code without storing it |
+| `matter_vault.export` | only | Return all codes in the export format (e.g. for an automation that writes a backup) |
 
 Example:
 
@@ -86,6 +113,10 @@ response_variable: result
   vault like a password store; service responses contain the codes in clear text.
 - Panel, websocket commands and services are restricted to **administrators**.
 - The storage file is protected by file permissions, not encrypted. Protect your backups.
+- **Exports (JSON, CSV, PDF) contain all codes in clear text** – keep them in a password
+  manager or another safe place, not in a shared folder.
+- The logbook option records *that* a code was revealed and by whom; the code itself is
+  never written to the logbook or the event bus.
 - To add an already paired device to another ecosystem (Apple Home, Google Home), open a
   new commissioning window from Home Assistant – the original code only works after a reset.
 

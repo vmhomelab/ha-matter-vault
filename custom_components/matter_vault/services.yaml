@@ -60,3 +60,5 @@ decode_payload:
       example: "MT:Y.K9042C00KA0648G00"
       selector:
         text:
+
+export:

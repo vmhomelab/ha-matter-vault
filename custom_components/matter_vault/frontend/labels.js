@@ -57,12 +57,51 @@ export function buildLabelDocument(codes, options, areaNames) {
   </style></head><body>${pages.join("")}</body></html>`;
 }
 
-/** Render the labels and open the browser print dialog. */
-export function printLabels(codes, options, areaNames) {
+/** Printable overview of all codes (use "Save as PDF" in the print dialog). */
+export function buildOverviewDocument(data, texts) {
+  const rows = data.codes
+    .map(
+      (code) => `<tr>
+        <td class="q">${code.qr_image ? `<img src="${esc(code.qr_image)}" alt="">` : ""}</td>
+        <td><div class="n">${esc(code.name)}</div>
+          ${code.qr_payload ? `<div class="p">${esc(code.qr_payload)}</div>` : ""}</td>
+        <td class="c">${esc(code.manual_code_formatted)}</td>
+        <td>${esc(code.area_name || "")}${code.device_name ? `<div class="s">${esc(code.device_name)}</div>` : ""}</td>
+        <td class="s">${esc(code.note || "").replace(/\n/g, "<br>")}</td>
+      </tr>`,
+    )
+    .join("");
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(texts.title)}</title><style>
+    @page { size: A4; margin: 12mm; }
+    body { font-family: Roboto, Arial, sans-serif; color: #000; font-size: 9pt; margin: 0; }
+    h1 { font-size: 15pt; margin: 0 0 1mm; }
+    .meta { color: #444; margin-bottom: 2mm; }
+    .warn { border: 1px solid #c62828; color: #c62828; padding: 2mm 3mm; margin-bottom: 4mm; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; }
+    th { text-align: left; font-size: 8pt; color: #444; border-bottom: 1.5px solid #000; padding: 1.5mm; }
+    td { border-bottom: 1px solid #bbb; padding: 1.5mm; vertical-align: middle; }
+    tr { break-inside: avoid; }
+    td.q { width: 24mm; } td.q img { width: 22mm; height: 22mm; image-rendering: pixelated; display: block; }
+    .n { font-weight: 600; font-size: 10pt; }
+    .p, .c { font-family: "DejaVu Sans Mono", Consolas, monospace; }
+    .p { font-size: 7pt; color: #444; word-break: break-all; }
+    .c { font-size: 11pt; white-space: nowrap; }
+    .s { font-size: 8pt; color: #444; }
+  </style></head><body>
+    <h1>${esc(texts.title)}</h1>
+    <div class="meta">${esc(texts.meta)}</div>
+    <div class="warn">${esc(texts.warning)}</div>
+    <table><thead><tr><th>QR</th><th>${esc(texts.name)}</th><th>${esc(texts.code)}</th>
+      <th>${esc(texts.area)}</th><th>${esc(texts.note)}</th></tr></thead>
+    <tbody>${rows}</tbody></table></body></html>`;
+}
+
+/** Render an HTML document in a hidden iframe and open the browser print dialog. */
+export function printDocument(html) {
   const frame = document.createElement("iframe");
   frame.setAttribute("aria-hidden", "true");
   frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
-  frame.srcdoc = buildLabelDocument(codes, options, areaNames);
+  frame.srcdoc = html;
   frame.onload = async () => {
     const doc = frame.contentDocument;
     await Promise.all(
@@ -76,4 +115,9 @@ export function printLabels(codes, options, areaNames) {
     setTimeout(cleanup, 120000);
   };
   document.body.appendChild(frame);
+}
+
+/** Render the labels and open the browser print dialog. */
+export function printLabels(codes, options, areaNames) {
+  printDocument(buildLabelDocument(codes, options, areaNames));
 }
