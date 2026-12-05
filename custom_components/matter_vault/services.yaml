@@ -1,0 +1,62 @@
+add_code:
+  fields:
+    name:
+      required: true
+      example: "Steckdose Waschmaschine"
+      selector:
+        text:
+    qr_payload:
+      example: "MT:Y.K9042C00KA0648G00"
+      selector:
+        text:
+    manual_code:
+      example: "3497-011-2332"
+      selector:
+        text:
+    area_id:
+      selector:
+        area:
+    device_id:
+      selector:
+        device:
+    note:
+      selector:
+        text:
+          multiline: true
+
+update_code:
+  fields:
+    code_id:
+      required: true
+      selector:
+        text:
+    name:
+      selector:
+        text:
+    area_id:
+      selector:
+        area:
+    device_id:
+      selector:
+        device:
+    note:
+      selector:
+        text:
+          multiline: true
+
+remove_code:
+  fields:
+    code_id:
+      required: true
+      selector:
+        text:
+
+list_codes:
+
+decode_payload:
+  fields:
+    payload:
+      required: true
+      example: "MT:Y.K9042C00KA0648G00"
+      selector:
+        text:
