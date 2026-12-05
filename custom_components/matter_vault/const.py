@@ -1,0 +1,24 @@
+"""Constants for Matter Vault."""
+
+from __future__ import annotations
+
+DOMAIN = "matter_vault"
+TITLE = "Matter Vault"
+
+STORAGE_KEY = DOMAIN
+STORAGE_VERSION = 1
+
+SERVICE_ADD_CODE = "add_code"
+SERVICE_UPDATE_CODE = "update_code"
+SERVICE_REMOVE_CODE = "remove_code"
+SERVICE_LIST_CODES = "list_codes"
+SERVICE_DECODE_PAYLOAD = "decode_payload"
+
+ATTR_CODE_ID = "code_id"
+ATTR_NAME = "name"
+ATTR_QR_PAYLOAD = "qr_payload"
+ATTR_MANUAL_CODE = "manual_code"
+ATTR_AREA_ID = "area_id"
+ATTR_DEVICE_ID = "device_id"
+ATTR_NOTE = "note"
+ATTR_PAYLOAD = "payload"
