@@ -1,0 +1,19 @@
+[project]
+name = "ha-matter-vault"
+version = "0.1.0"
+description = "Home Assistant custom integration that stores Matter QR codes and pairing codes"
+requires-python = ">=3.13"
+
+[project.optional-dependencies]
+test = ["pytest-homeassistant-custom-component"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
