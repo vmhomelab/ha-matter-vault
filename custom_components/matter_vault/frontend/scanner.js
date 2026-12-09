@@ -90,14 +90,32 @@ export class CameraScanner {
   }
 
   async start() {
-    this.stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } },
-      audio: false,
-    });
-    this.video.srcObject = this.stream;
-    this.video.setAttribute("playsinline", "");
-    this.video.muted = true;
-    await this.video.play();
+    this.stopped = false;
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 } },
+        audio: false,
+      });
+      // stop() may have been called while the permission prompt / camera start was pending:
+      // release the stream right away, otherwise the camera stays busy and later scans fail.
+      if (this.stopped) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      this.stream = stream;
+      this.video.srcObject = stream;
+      this.video.setAttribute("playsinline", "");
+      this.video.muted = true;
+      await this.video.play();
+    } catch (err) {
+      stream?.getTracks().forEach((track) => track.stop());
+      this.stream = null;
+      if (this.video) this.video.srcObject = null;
+      if (this.stopped) return; // aborted by stop(): not an error
+      throw err;
+    }
+    if (this.stopped) return;
     this.running = true;
     this._loop();
   }
@@ -121,6 +139,7 @@ export class CameraScanner {
   }
 
   stop() {
+    this.stopped = true;
     this.running = false;
     this.stream?.getTracks().forEach((track) => track.stop());
     this.stream = null;
