@@ -2,17 +2,21 @@
 
 let jsQRPromise;
 
+/**
+ * Load the vendored jsQR bundle in an isolated scope. A plain <script> tag breaks when the page
+ * defines an AMD `define` (the UMD wrapper then registers there instead of setting window.jsQR).
+ */
 function loadJsQR() {
-  if (window.jsQR) return Promise.resolve(window.jsQR);
-  jsQRPromise ??= new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = new URL("./vendor/jsQR.js", import.meta.url).href;
-    script.onload = () => (window.jsQR ? resolve(window.jsQR) : reject(new Error("jsQR missing")));
-    script.onerror = () => {
-      jsQRPromise = undefined;
-      reject(new Error("jsQR could not be loaded"));
-    };
-    document.head.appendChild(script);
+  jsQRPromise ??= (async () => {
+    const response = await fetch(new URL("./vendor/jsQR.js", import.meta.url));
+    if (!response.ok) throw new Error(`jsQR could not be loaded (HTTP ${response.status})`);
+    const module = { exports: {} };
+    new Function("module", "exports", await response.text())(module, module.exports);
+    if (typeof module.exports !== "function") throw new Error("jsQR missing");
+    return module.exports;
+  })().catch((err) => {
+    jsQRPromise = undefined;
+    throw err;
   });
   return jsQRPromise;
 }
@@ -82,11 +86,13 @@ export function cameraSupported() {
 
 /** Continuous camera scanning. Calls onCode(value) for every detected QR string. */
 export class CameraScanner {
-  constructor(video, onCode) {
+  constructor(video, onCode, onError) {
     this.video = video;
     this.onCode = onCode;
+    this.onError = onError;
     this.stream = null;
     this.running = false;
+    this.failures = 0;
   }
 
   async start() {
@@ -125,16 +131,18 @@ export class CameraScanner {
       const { videoWidth: w, videoHeight: h } = this.video;
       if (w && h) {
         try {
-          const values = await decodeSource(this.video, w, h, [800]);
+          const values = await decodeSource(this.video, w, h, [(this.frame = (this.frame ?? 0) + 1) % 2 ? 800 : 1280]);
           for (const value of values) {
             if (!this.running) return;
             await this.onCode(value);
           }
-        } catch {
-          // ignore single-frame errors and keep scanning
+          this.failures = 0;
+        } catch (err) {
+          // Single-frame errors are harmless, but a persistent failure must not stay silent.
+          if (++this.failures === 5) this.onError?.(err);
         }
       }
-      await new Promise((resolve) => setTimeout(resolve, 250));
+      await new Promise((resolve) => setTimeout(resolve, 150));
     }
   }
 

@@ -87,7 +87,11 @@ export class CodeDialog {
     else if (act === "save") this._save();
     else if (act === "method") {
       this.method = target.dataset.method;
+      // Live camera needs a secure context (HTTPS). Over plain HTTP, open the native camera app instead.
+      const viaPhoto = this.method === "camera" && !cameraSupported();
+      if (viaPhoto) this.method = "photo";
       this._renderAcquire();
+      if (viaPhoto) this.$("#photo")?.click();
     } else if (act === "rescan") {
       this.decoded = null;
       this.lastScan = null;
@@ -158,7 +162,7 @@ export class CodeDialog {
       if (value === this.lastScan) return;
       this.lastScan = value;
       await this._tryPayloads([value]);
-    });
+    }, (err) => this._message("#acq-msg", "err", t(this.hass, "scan_error", { error: err.message || err.name })));
     try {
       await this.scanner.start();
     } catch (err) {
