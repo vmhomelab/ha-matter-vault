@@ -41,7 +41,7 @@ export const STRINGS = {
     method_photo: "Photo",
     method_manual: "Type in",
     camera_hint: "Hold the QR code inside the frame …",
-    camera_insecure: "The camera needs HTTPS. Use “Photo” instead – it opens the camera app on phones.",
+    camera_insecure: "Live scanning needs HTTPS. Use “Photo” instead – it opens the camera app on phones.",
     camera_error: "Camera not available: {error}",
     photo_hint: "Take or choose a photo of the QR code sticker.",
     photo_button: "Take / choose photo",

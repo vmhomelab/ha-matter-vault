@@ -87,7 +87,11 @@ export class CodeDialog {
     else if (act === "save") this._save();
     else if (act === "method") {
       this.method = target.dataset.method;
+      // Live camera needs a secure context (HTTPS). Over plain HTTP, open the native camera app instead.
+      const viaPhoto = this.method === "camera" && !cameraSupported();
+      if (viaPhoto) this.method = "photo";
       this._renderAcquire();
+      if (viaPhoto) this.$("#photo")?.click();
     } else if (act === "rescan") {
       this.decoded = null;
       this.lastScan = null;
