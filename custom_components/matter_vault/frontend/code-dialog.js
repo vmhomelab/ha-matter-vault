@@ -129,7 +129,7 @@ export class CodeDialog {
     let body = "";
     if (this.method === "camera") {
       body = cameraSupported()
-        ? `<div class="camera"><video></video><div class="frame"></div><div class="hint">${tr("camera_hint")}</div></div>`
+        ? `<div class="camera"><video></video><div class="frame"></div><div class="hint">${tr("camera_hint")}</div></div><div class="muted" id="scan-status" style="font-size:11px;text-align:center"></div>`
         : `<div class="alert info">${tr("camera_insecure")}</div>`;
     } else if (this.method === "photo") {
       body = `<p class="muted">${tr("photo_hint")}</p>
@@ -162,7 +162,10 @@ export class CodeDialog {
       if (value === this.lastScan) return;
       this.lastScan = value;
       await this._tryPayloads([value]);
-    }, (err) => this._message("#acq-msg", "err", t(this.hass, "scan_error", { error: err.message || err.name })));
+    }, (err) => this._message("#acq-msg", "err", t(this.hass, "scan_error", { error: err.message || err.name })), (text) => {
+      const el = this.$("#scan-status");
+      if (el) el.textContent = text;
+    });
     try {
       await this.scanner.start();
     } catch (err) {

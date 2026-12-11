@@ -21,6 +21,9 @@ function loadJsQR() {
   return jsQRPromise;
 }
 
+/** Diagnostics shown under the camera view. */
+export const scanInfo = { engine: "-", frames: 0 };
+
 let detectorPromise;
 
 /** Return a native BarcodeDetector for QR codes, or null if unsupported. */
@@ -54,6 +57,7 @@ async function decodeWithJsQR(source, width, height, maxSide) {
 /** Decode all QR codes found in an image/video/bitmap source. Returns an array of strings. */
 async function decodeSource(source, width, height, sizes) {
   const detector = await nativeDetector();
+  scanInfo.engine = detector ? "native+jsQR" : "jsQR";
   if (detector) {
     try {
       const codes = await detector.detect(source);
@@ -86,7 +90,8 @@ export function cameraSupported() {
 
 /** Continuous camera scanning. Calls onCode(value) for every detected QR string. */
 export class CameraScanner {
-  constructor(video, onCode, onError) {
+  constructor(video, onCode, onError, onStatus) {
+    this.onStatus = onStatus;
     this.video = video;
     this.onCode = onCode;
     this.onError = onError;
@@ -137,9 +142,12 @@ export class CameraScanner {
             await this.onCode(value);
           }
           this.failures = 0;
+          scanInfo.frames++;
+          this.onStatus?.(`${scanInfo.engine} · ${w}×${h} · ${scanInfo.frames}`);
         } catch (err) {
           // Single-frame errors are harmless, but a persistent failure must not stay silent.
           if (++this.failures === 5) this.onError?.(err);
+          this.onStatus?.(`error: ${err?.message || err}`);
         }
       }
       await new Promise((resolve) => setTimeout(resolve, 150));
